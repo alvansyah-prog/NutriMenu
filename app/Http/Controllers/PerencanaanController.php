@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Edukasi;
+use App\Models\Golongan;
+use App\Models\IdeMasakan;
+use App\Models\LokasiPraktik;
+use App\Models\Pasien;
+use App\Models\Pengaturan;
+use App\Models\Perencanaan;
+use App\Models\StandarKalori;
+use App\Models\WaktuMakan;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class PerencanaanController extends Controller
+{
+    public function create(Request $request): View
+    {
+        $pasiens = Pasien::query()->orderBy('nama')->get()->map(function (Pasien $p) {
+            return [
+                'id' => $p->id,
+                'nama' => $p->nama,
+                'usia' => $p->usia,
+                'jenis_kelamin' => $p->jenis_kelamin,
+                'bb' => $p->bb,
+                'tb' => $p->tb,
+                'bmi' => $p->bmi,
+                'bmi_kategori' => $p->bmi_kategori,
+                'bb_ideal' => $p->bb_ideal,
+                'bb_adjusted' => $p->bb_adjusted,
+            ];
+        });
+
+        $standarKaloris = StandarKalori::query()->where('aktif', true)->orderBy('urutan')->get(
+            ['id', 'nama', 'kalori', 'protein', 'lemak', 'karbo']
+        );
+
+        $waktuMakans = WaktuMakan::query()->where('aktif', true)->orderBy('urutan')->get(
+            ['id', 'nama', 'jam', 'persen_default']
+        );
+
+        $golongans = Golongan::query()->where('aktif', true)->orderBy('urutan')->get(
+            ['id', 'nama', 'sub', 'label_output', 'energi', 'protein', 'lemak', 'karbo']
+        );
+
+        $prefill = null;
+        if ($request->filled('from')) {
+            $sumber = Perencanaan::query()->find($request->integer('from'));
+            if ($sumber) {
+                $prefill = [
+                    'pasien_id' => $sumber->pasien_id,
+                    'kalori' => $sumber->kalori,
+                    'protein' => $sumber->protein,
+                    'lemak' => $sumber->lemak,
+                    'karbo' => $sumber->karbo,
+                    'cairan' => $sumber->cairan,
+                    'slots' => $sumber->slots,
+                    'porsi' => $sumber->porsi,
+                ];
+            }
+        }
+
+        $bootstrap = [
+            'pasiens' => $pasiens,
+            'standarKaloris' => $standarKaloris,
+            'waktuMakans' => $waktuMakans,
+            'golongans' => $golongans,
+            'cairanDefault' => Pengaturan::get('cairan_default', '1,5-2 liter/hari'),
+            'today' => now()->format('Y-m-d'),
+            'preselectPasienId' => $request->filled('pasien_id') ? $request->integer('pasien_id') : null,
+            'prefill' => $prefill,
+            'storeUrl' => route('perencanaan.store'),
+        ];
+
+        return view('perencanaan.wizard', compact('bootstrap'));
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'pasien_id' => ['required', 'integer', 'exists:pasiens,id'],
+            'tanggal' => ['required', 'date'],
+            'kalori' => ['required', 'numeric', 'min:0'],
+            'protein' => ['required', 'numeric', 'min:0'],
+            'lemak' => ['required', 'numeric', 'min:0'],
+            'karbo' => ['required', 'numeric', 'min:0'],
+            'cairan' => ['nullable', 'string', 'max:255'],
+            'slots' => ['required', 'array', 'min:1'],
+            'slots.*.waktu_makan_id' => ['nullable', 'integer'],
+            'slots.*.nama' => ['required', 'string'],
+            'slots.*.jam' => ['nullable', 'string'],
+            'slots.*.persen' => ['required', 'numeric', 'min:0'],
+            'porsi' => ['required', 'array'],
+        ]);
+
+        $perencanaan = Perencanaan::create($data);
+
+        return response()->json([
+            'redirect' => route('perencanaan.show', $perencanaan),
+        ]);
+    }
+
+    public function show(Perencanaan $perencanaan): View
+    {
+        $perencanaan->load('pasien');
+        $aktual = $perencanaan->hitungAktual();
+
+        $edukasiGrouped = Edukasi::query()->where('aktif', true)->orderBy('urutan')->get()->groupBy('kelompok');
+        $edukasiTerpilih = $perencanaan->edukasi_ids ?? [];
+
+        return view('perencanaan.show', compact('perencanaan', 'aktual', 'edukasiGrouped', 'edukasiTerpilih'));
+    }
+
+    public function update(Request $request, Perencanaan $perencanaan): RedirectResponse
+    {
+        $data = $request->validate([
+            'catatan' => ['nullable', 'string'],
+            'edukasi_ids' => ['nullable', 'array'],
+            'edukasi_ids.*' => ['integer'],
+        ]);
+
+        $perencanaan->update([
+            'catatan' => $data['catatan'] ?? null,
+            'edukasi_ids' => $data['edukasi_ids'] ?? [],
+        ]);
+
+        return back()->with('success', 'Perencanaan berhasil disimpan.');
+    }
+
+    public function cetak(Perencanaan $perencanaan): View
+    {
+        $perencanaan->load('pasien');
+        $aktual = $perencanaan->hitungAktual();
+
+        $golongans = Golongan::query()->where('aktif', true)->with(['bahans' => function ($q) {
+            $q->where('aktif', true)->orderBy('urutan');
+        }])->orderBy('urutan')->get()->keyBy('id');
+
+        $ideMasakan = IdeMasakan::query()->where('aktif', true)->orderBy('urutan')->get();
+
+        $edukasiTerpilih = Edukasi::query()->whereIn('id', $perencanaan->edukasi_ids ?? [])->orderBy('urutan')->get();
+
+        $lokasiPraktiks = LokasiPraktik::query()->where('aktif', true)->orderBy('urutan')->get();
+
+        $dokter = [
+            'nama' => Pengaturan::get('nama_dokter', ''),
+            'gelar_sub' => Pengaturan::get('gelar_sub', ''),
+        ];
+
+        return view('perencanaan.cetak', compact(
+            'perencanaan', 'aktual', 'golongans', 'ideMasakan', 'edukasiTerpilih', 'lokasiPraktiks', 'dokter'
+        ));
+    }
+
+    public function destroy(Perencanaan $perencanaan): RedirectResponse
+    {
+        $perencanaan->delete();
+
+        return redirect()->route('riwayat.index')->with('success', 'Perencanaan berhasil dihapus.');
+    }
+
+    public function riwayat(): View
+    {
+        $perencanaans = Perencanaan::query()->with('pasien')->orderByDesc('tanggal')->orderByDesc('id')->get();
+
+        return view('perencanaan.riwayat', compact('perencanaans'));
+    }
+}

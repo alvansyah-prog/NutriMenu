@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saran Makan — {{ $perencanaan->pasien->nama }}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #eef3f0;
+            color: #223a30;
+        }
+        .sheet { max-width: 800px; margin: 20px auto; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+
+        .header {
+            background: linear-gradient(135deg, #1e7a4f, #155c3b);
+            color: #fff;
+            padding: 26px 30px;
+        }
+        .header .doc-name { font-size: 22px; font-weight: 700; }
+        .header .doc-sub { font-size: 13px; opacity: .9; margin-top: 2px; }
+        .header .tanggal { font-size: 12.5px; opacity: .85; margin-top: 10px; }
+        .header .brand { float: right; font-size: 13px; opacity: .85; }
+
+        .body-pad { padding: 22px 30px 30px; }
+
+        .patient-card {
+            background: #f4f9f6;
+            border: 1px solid #dfe7e3;
+            border-radius: 10px;
+            padding: 14px 18px;
+            margin-bottom: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 26px;
+            font-size: 13.5px;
+        }
+        .patient-card b { color: #155c3b; }
+
+        .stat-row { display: flex; gap: 12px; margin-bottom: 20px; }
+        .stat-mini {
+            flex: 1;
+            border-radius: 10px;
+            padding: 12px 14px;
+            background: #e8f4ee;
+            border: 1px solid #cfe8db;
+            text-align: center;
+        }
+        .stat-mini .lbl { font-size: 11.5px; color: #4c6a5c; text-transform: uppercase; letter-spacing: .04em; }
+        .stat-mini .val { font-size: 19px; font-weight: 700; color: #155c3b; margin-top: 3px; }
+
+        .slot-card {
+            border: 1px solid #dfe7e3;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            overflow: hidden;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        .slot-header {
+            background: linear-gradient(135deg, #1e7a4f, #24956279);
+            background-color: #1e7a4f;
+            color: #fff;
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14.5px;
+            font-weight: 600;
+        }
+        .slot-header .jam { font-weight: 400; font-size: 12.5px; opacity: .9; }
+        .slot-body { padding: 14px 16px; }
+
+        .kategori-row { display: flex; gap: 12px; margin-bottom: 10px; align-items: flex-start; }
+        .kategori-row:last-child { margin-bottom: 0; }
+        .chip {
+            flex-shrink: 0;
+            background: #155c3b;
+            color: #fff;
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 20px;
+            white-space: nowrap;
+            margin-top: 1px;
+        }
+        .kategori-isi { font-size: 13.5px; line-height: 1.5; }
+
+        .ide-masakan {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #dfe7e3;
+            font-size: 12.5px;
+            color: #4c6a5c;
+        }
+        .ide-masakan b { color: #155c3b; }
+
+        .note-box {
+            background: #fdf6e8;
+            border: 1px solid #f0e0b3;
+            border-radius: 10px;
+            padding: 14px 18px;
+            font-size: 13px;
+            margin-top: 6px;
+        }
+        .note-box .title { font-weight: 700; color: #8a6d1f; margin-bottom: 8px; }
+        .note-box ul { margin: 0 0 0 18px; padding: 0; }
+        .note-box li { margin-bottom: 4px; }
+
+        .keterangan-kecil { font-size: 11.5px; color: #6b7a75; margin-top: 14px; font-style: italic; }
+
+        .footer {
+            border-top: 1px solid #dfe7e3;
+            padding: 16px 30px;
+            display: flex;
+            gap: 20px;
+            font-size: 11.5px;
+            color: #4c6a5c;
+        }
+        .footer .kolom { flex: 1; }
+        .footer .kolom b { display: block; color: #155c3b; margin-bottom: 3px; }
+
+        .print-bar { max-width: 800px; margin: 0 auto 10px; text-align: right; }
+        .btn-print {
+            background: #1e7a4f;
+            color: #fff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        @media print {
+            body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .sheet { box-shadow: none; margin: 0; border-radius: 0; max-width: 100%; }
+            .print-bar { display: none; }
+            @page { size: A4; margin: 12mm; }
+        }
+    </style>
+</head>
+<body>
+    <div class="print-bar">
+        <button class="btn-print" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+    </div>
+
+    <div class="sheet">
+        <div class="header">
+            <span class="brand">🥗 NutriMenu</span>
+            <div class="doc-name">{{ $dokter['nama'] }}</div>
+            <div class="doc-sub">{{ $dokter['gelar_sub'] }}</div>
+            <div class="tanggal">Saran Makan tanggal {{ $perencanaan->tanggal->translatedFormat('d F Y') }}</div>
+        </div>
+
+        <div class="body-pad">
+            <div class="patient-card">
+                <div><b>Nama:</b> {{ $perencanaan->pasien->nama }}</div>
+                <div><b>Usia:</b> {{ $perencanaan->pasien->usia }} tahun</div>
+                <div><b>Jenis Kelamin:</b> {{ $perencanaan->pasien->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan' }}</div>
+                @if ($perencanaan->pasien->diagnosis)
+                    <div><b>Diagnosis:</b> {{ $perencanaan->pasien->diagnosis }}</div>
+                @endif
+                @if ($perencanaan->pasien->bmi)
+                    <div><b>BMI:</b> {{ number_format($perencanaan->pasien->bmi, 1) }} ({{ $perencanaan->pasien->bmi_kategori }})</div>
+                @endif
+            </div>
+
+            <div class="stat-row">
+                <div class="stat-mini">
+                    <div class="lbl">Energi</div>
+                    <div class="val">{{ number_format($perencanaan->kalori, 0) }} kkal</div>
+                </div>
+                <div class="stat-mini">
+                    <div class="lbl">Protein</div>
+                    <div class="val">{{ number_format($perencanaan->protein, 1) }} g</div>
+                </div>
+                <div class="stat-mini">
+                    <div class="lbl">Air Putih</div>
+                    <div class="val">{{ $perencanaan->cairan ?? '-' }}</div>
+                </div>
+            </div>
+
+            @foreach ($perencanaan->slots as $index => $slot)
+                @php
+                    $waktuId = $slot['waktu_makan_id'] ?? null;
+                    $porsiSlot = [];
+                    foreach ($golongans->sortBy('urutan') as $golongan) {
+                        $jumlahPorsi = (float) ($perencanaan->porsi[$golongan->id][$index] ?? 0);
+                        if ($jumlahPorsi > 0) {
+                            $porsiSlot[] = ['golongan' => $golongan, 'porsi' => $jumlahPorsi];
+                        }
+                    }
+
+                    $ide = $ideMasakan->first(fn ($i) => $i->waktu_makan_id === $waktuId)
+                        ?? $ideMasakan->first(fn ($i) => $i->waktu_makan_id === null);
+                @endphp
+
+                @if (count($porsiSlot) > 0)
+                    <div class="slot-card">
+                        <div class="slot-header">
+                            <span>{{ $slot['nama'] }}</span>
+                            <span class="jam">{{ $slot['jam'] ?? '' }}</span>
+                        </div>
+                        <div class="slot-body">
+                            @foreach ($porsiSlot as $entry)
+                                @php
+                                    $golongan = $entry['golongan'];
+                                    $porsi = $entry['porsi'];
+                                    $bahanTeks = $golongan->bahans
+                                        ->filter(fn ($b) => $b->cocokUntukWaktu($waktuId))
+                                        ->map(function ($b) use ($porsi) {
+                                            $parts = [];
+                                            $gram = $b->gramScaled($porsi);
+                                            $urt = $b->urtScaled($porsi);
+                                            if ($gram !== null && $urt !== null) {
+                                                $parts[] = "{$b->nama} (" . rtrim(rtrim(number_format($gram, 1), '0'), '.') . " g / {$urt})";
+                                            } elseif ($gram !== null) {
+                                                $parts[] = "{$b->nama} (" . rtrim(rtrim(number_format($gram, 1), '0'), '.') . " g)";
+                                            } elseif ($urt !== null) {
+                                                $parts[] = "{$b->nama} ({$urt})";
+                                            } else {
+                                                $parts[] = $b->nama;
+                                            }
+                                            return $parts[0];
+                                        })
+                                        ->implode(' / ');
+                                @endphp
+                                @if ($bahanTeks !== '')
+                                    <div class="kategori-row">
+                                        <span class="chip">{{ $golongan->label_output }}</span>
+                                        <span class="kategori-isi">{{ $bahanTeks }}</span>
+                                    </div>
+                                @endif
+                            @endforeach
+
+                            @if ($ide)
+                                <div class="ide-masakan"><b>Ide masakan:</b> {{ $ide->teks }}</div>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+            @endforeach
+
+            <div class="keterangan-kecil">
+                Tanda "/" berarti pilih salah satu — pilihan dalam satu baris bernilai gizi setara.
+            </div>
+
+            @if ($edukasiTerpilih->isNotEmpty() || $perencanaan->catatan)
+                <div class="note-box" style="margin-top:16px;">
+                    <div class="title">Catatan / Edukasi</div>
+                    @if ($edukasiTerpilih->isNotEmpty())
+                        <ul>
+                            @foreach ($edukasiTerpilih as $edukasi)
+                                <li>{{ $edukasi->teks }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    @if ($perencanaan->catatan)
+                        <div style="margin-top:8px;">{{ $perencanaan->catatan }}</div>
+                    @endif
+                </div>
+            @endif
+        </div>
+
+        @if ($lokasiPraktiks->isNotEmpty())
+            <div class="footer">
+                @foreach ($lokasiPraktiks as $lokasi)
+                    <div class="kolom">
+                        <b>{{ $lokasi->nama }}</b>
+                        {{ $lokasi->alamat }}<br>
+                        {{ $lokasi->jadwal }}
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    </div>
+</body>
+</html>

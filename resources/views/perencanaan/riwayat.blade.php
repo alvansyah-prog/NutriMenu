@@ -1,0 +1,48 @@
+@extends('layouts.app')
+
+@section('title', 'Riwayat Perencanaan')
+
+@section('content')
+    <div class="card">
+        <div class="toolbar">
+            <div class="card-title" style="margin:0;">Riwayat Perencanaan</div>
+            <a href="{{ route('perencanaan.create') }}" class="btn">+ Perencanaan Baru</a>
+        </div>
+
+        @if ($perencanaans->isEmpty())
+            <div class="empty-state">Belum ada riwayat perencanaan.</div>
+        @else
+            <table class="tbl">
+                <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Pasien</th>
+                        <th>Diagnosis</th>
+                        <th>Kalori</th>
+                        <th style="width:280px;">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($perencanaans as $p)
+                        <tr>
+                            <td>{{ $p->tanggal->translatedFormat('d M Y') }}</td>
+                            <td>{{ $p->pasien->nama ?? '-' }}</td>
+                            <td>{{ $p->pasien->diagnosis ?? '-' }}</td>
+                            <td>{{ number_format($p->kalori, 0) }} kkal</td>
+                            <td>
+                                <a href="{{ route('perencanaan.show', $p) }}" class="btn btn-outline btn-sm">Lihat</a>
+                                <a href="{{ route('perencanaan.cetak', $p) }}" target="_blank" class="btn btn-outline btn-sm">Cetak</a>
+                                <a href="{{ route('perencanaan.create', ['from' => $p->id]) }}" class="btn btn-outline btn-sm">Duplikat</a>
+                                <form method="POST" action="{{ route('perencanaan.destroy', $p) }}" style="display:inline;" onsubmit="return confirm('Hapus riwayat perencanaan ini?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </div>
+@endsection

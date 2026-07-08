@@ -1,0 +1,431 @@
+@extends('layouts.app')
+
+@section('title', 'Perencanaan Menu')
+
+@section('content')
+    <div class="card">
+        <div style="display:flex;gap:0;margin-bottom:22px;border-bottom:1px solid var(--border);" id="stepTabs">
+            <div class="step-tab" data-step="1">1. Kebutuhan Gizi</div>
+            <div class="step-tab" data-step="2">2. Pembagian Kalori</div>
+            <div class="step-tab" data-step="3">3. Distribusi Porsi</div>
+        </div>
+
+        <div id="step1"></div>
+        <div id="step2" style="display:none;"></div>
+        <div id="step3" style="display:none;"></div>
+    </div>
+@endsection
+
+@push('styles')
+<style>
+    .step-tab {
+        padding: 10px 18px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--abu);
+        border-bottom: 3px solid transparent;
+        cursor: pointer;
+    }
+    .step-tab.active { color: var(--hijau-dark); border-bottom-color: var(--hijau); }
+    .step-tab.done { color: var(--hijau); }
+    .info-box { background: var(--hijau-light); border-radius: 8px; padding: 12px 16px; font-size: 13.5px; margin-bottom: 16px; }
+    .info-box b { color: var(--hijau-dark); }
+    .wizard-actions { display: flex; justify-content: space-between; margin-top: 20px; }
+    .matrix-wrap { overflow-x: auto; }
+    table.matrix { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+    table.matrix th, table.matrix td { border: 1px solid var(--border); padding: 7px 9px; text-align: center; }
+    table.matrix th { background: var(--hijau-light); color: var(--hijau-dark); font-size: 12px; }
+    table.matrix td.row-label { text-align: left; font-weight: 600; white-space: normal; min-width: 160px; }
+    table.matrix td.row-label small { display: block; font-weight: 400; color: var(--abu); }
+    table.matrix input.porsi-input { width: 60px; padding: 5px; text-align: center; border: 1px solid var(--border); border-radius: 5px; }
+    table.matrix tfoot td { font-weight: 700; background: #fafcfb; }
+    .txt-green { color: var(--hijau-dark); }
+    .txt-red { color: var(--merah); }
+    .persen-input { width: 80px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 5px; text-align: center; }
+</style>
+@endpush
+
+@push('scripts')
+<script>
+    const NM = @json($bootstrap);
+
+    const state = {
+        step: 1,
+        pasien_id: NM.preselectPasienId ?? (NM.prefill ? NM.prefill.pasien_id : null),
+        kalori: NM.prefill?.kalori ?? '',
+        protein: NM.prefill?.protein ?? '',
+        lemak: NM.prefill?.lemak ?? '',
+        karbo: NM.prefill?.karbo ?? '',
+        cairan: NM.prefill?.cairan ?? NM.cairanDefault,
+        tanggal: NM.today,
+        slots: NM.prefill?.slots ? JSON.parse(JSON.stringify(NM.prefill.slots)) : NM.waktuMakans.map(w => ({
+            waktu_makan_id: w.id, nama: w.nama, jam: w.jam, persen: parseFloat(w.persen_default),
+        })),
+        porsi: NM.prefill?.porsi ? JSON.parse(JSON.stringify(NM.prefill.porsi)) : {},
+    };
+
+    function fmt1(n) { n = parseFloat(n); return isFinite(n) ? n.toFixed(1) : '0.0'; }
+    function num(n) { n = parseFloat(n); return isFinite(n) ? n : 0; }
+
+    function goStep(step) {
+        if (state.step === 1 && document.getElementById('f_kalori')) {
+            saveStep1();
+        }
+
+        if (step === 2 || step === 3) {
+            if (!state.pasien_id) { alert('Pilih pasien terlebih dahulu.'); return; }
+            if (!num(state.kalori)) { alert('Isi target kalori terlebih dahulu.'); return; }
+        }
+        state.step = step;
+        document.getElementById('step1').style.display = step === 1 ? 'block' : 'none';
+        document.getElementById('step2').style.display = step === 2 ? 'block' : 'none';
+        document.getElementById('step3').style.display = step === 3 ? 'block' : 'none';
+
+        document.querySelectorAll('.step-tab').forEach(el => {
+            const s = parseInt(el.dataset.step, 10);
+            el.classList.toggle('active', s === step);
+            el.classList.toggle('done', s < step);
+        });
+
+        if (step === 1) renderStep1();
+        if (step === 2) renderStep2();
+        if (step === 3) renderStep3();
+    }
+
+    document.querySelectorAll('.step-tab').forEach(el => {
+        el.addEventListener('click', () => goStep(parseInt(el.dataset.step, 10)));
+    });
+
+    /* ---------- STEP 1 ---------- */
+    function renderStep1() {
+        const pasienOptions = NM.pasiens.map(p => `<option value="${p.id}" ${p.id === state.pasien_id ? 'selected' : ''}>${p.nama} (${p.usia} th, ${p.jenis_kelamin})</option>`).join('');
+        const standarOptions = `<option value="">-- pilih standar (opsional) --</option>` + NM.standarKaloris.map(s => `<option value="${s.id}">${s.nama} — ${s.kalori} kkal</option>`).join('');
+
+        document.getElementById('step1').innerHTML = `
+            <div class="form-group">
+                <label>Pasien</label>
+                <select class="form-control" id="f_pasien">${`<option value="">-- pilih pasien --</option>` + pasienOptions}</select>
+            </div>
+            <div id="pasienInfo"></div>
+
+            <div class="form-group">
+                <label>Ambil dari Standar Kalori</label>
+                <select class="form-control" id="f_standar">${standarOptions}</select>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Kalori (kkal)</label>
+                    <input type="number" step="1" class="form-control" id="f_kalori" value="${state.kalori}">
+                </div>
+                <div class="form-group">
+                    <label>Protein (g)</label>
+                    <input type="number" step="0.1" class="form-control" id="f_protein" value="${state.protein}">
+                </div>
+                <div class="form-group">
+                    <label>Lemak (g)</label>
+                    <input type="number" step="0.1" class="form-control" id="f_lemak" value="${state.lemak}">
+                </div>
+                <div class="form-group">
+                    <label>Karbohidrat (g)</label>
+                    <input type="number" step="0.1" class="form-control" id="f_karbo" value="${state.karbo}">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Cairan</label>
+                    <input type="text" class="form-control" id="f_cairan" value="${state.cairan ?? ''}">
+                </div>
+                <div class="form-group">
+                    <label>Tanggal</label>
+                    <input type="date" class="form-control" id="f_tanggal" value="${state.tanggal}">
+                </div>
+            </div>
+
+            <div class="wizard-actions">
+                <span></span>
+                <button type="button" class="btn" onclick="saveStep1(); goStep(2);">Lanjut &rarr;</button>
+            </div>
+        `;
+
+        document.getElementById('f_pasien').addEventListener('change', renderPasienInfo);
+        document.getElementById('f_standar').addEventListener('change', function () {
+            const s = NM.standarKaloris.find(x => x.id == this.value);
+            if (s) {
+                document.getElementById('f_kalori').value = s.kalori;
+                document.getElementById('f_protein').value = s.protein;
+                document.getElementById('f_lemak').value = s.lemak;
+                document.getElementById('f_karbo').value = s.karbo;
+            }
+        });
+
+        renderPasienInfo();
+    }
+
+    function renderPasienInfo() {
+        const id = parseInt(document.getElementById('f_pasien').value, 10);
+        const box = document.getElementById('pasienInfo');
+        const p = NM.pasiens.find(x => x.id === id);
+        if (!p || !p.bmi) { box.innerHTML = ''; return; }
+        box.innerHTML = `<div class="info-box">
+            <b>BMI:</b> ${fmt1(p.bmi)} (${p.bmi_kategori}) &nbsp;|&nbsp;
+            <b>BB Ideal:</b> ${fmt1(p.bb_ideal)} kg &nbsp;|&nbsp;
+            <b>BB Adjusted:</b> ${fmt1(p.bb_adjusted)} kg
+        </div>`;
+    }
+
+    function saveStep1() {
+        state.pasien_id = parseInt(document.getElementById('f_pasien').value, 10) || null;
+        state.kalori = document.getElementById('f_kalori').value;
+        state.protein = document.getElementById('f_protein').value;
+        state.lemak = document.getElementById('f_lemak').value;
+        state.karbo = document.getElementById('f_karbo').value;
+        state.cairan = document.getElementById('f_cairan').value;
+        state.tanggal = document.getElementById('f_tanggal').value;
+    }
+
+    /* ---------- STEP 2 ---------- */
+    function renderStep2() {
+        const totalPersen = state.slots.reduce((a, s) => a + num(s.persen), 0);
+        const rows = state.slots.map((s, i) => `
+            <tr>
+                <td style="text-align:left;">${s.nama}</td>
+                <td>${s.jam ?? '-'}</td>
+                <td><input type="number" step="0.01" class="persen-input" value="${s.persen}" oninput="onPersenChange(${i}, this.value)"></td>
+                <td>${fmt1(num(state.kalori) * num(s.persen) / 100)}</td>
+                <td><button type="button" class="btn btn-danger btn-sm" onclick="removeSlot(${i})" ${state.slots.length <= 1 ? 'disabled' : ''}>Hapus</button></td>
+            </tr>
+        `).join('');
+
+        const dipakai = state.slots.map(s => s.waktu_makan_id).filter(x => x !== null && x !== undefined);
+        const tersedia = NM.waktuMakans.filter(w => !dipakai.includes(w.id));
+        const addOptions = tersedia.map(w => `<option value="${w.id}">${w.nama}</option>`).join('');
+
+        const persenClass = Math.abs(totalPersen - 100) < 0.05 ? 'txt-green' : 'txt-red';
+        const persenIcon = Math.abs(totalPersen - 100) < 0.05 ? '✓' : '✗';
+
+        document.getElementById('step2').innerHTML = `
+            <table class="tbl">
+                <thead>
+                    <tr><th style="text-align:left;">Waktu Makan</th><th>Jam</th><th>Persen (%)</th><th>Energi (kkal)</th><th></th></tr>
+                </thead>
+                <tbody>${rows}</tbody>
+                <tfoot>
+                    <tr>
+                        <td style="text-align:left;"><strong>Total</strong></td>
+                        <td></td>
+                        <td class="${persenClass}"><strong>${totalPersen.toFixed(2)}% ${persenIcon}</strong></td>
+                        <td><strong>${fmt1(num(state.kalori) * totalPersen / 100)}</strong></td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            ${tersedia.length > 0 ? `
+            <div class="form-row" style="margin-top:14px;align-items:flex-end;">
+                <div class="form-group" style="max-width:260px;">
+                    <label>Tambah Slot Waktu Makan</label>
+                    <select class="form-control" id="f_addSlot">${addOptions}</select>
+                </div>
+                <div class="form-group" style="flex:0;">
+                    <button type="button" class="btn btn-outline" onclick="addSlot()">+ Tambah</button>
+                </div>
+            </div>` : ''}
+
+            <div class="wizard-actions">
+                <button type="button" class="btn btn-secondary" onclick="goStep(1)">&larr; Kembali</button>
+                <button type="button" class="btn" onclick="goStep(3)">Lanjut &rarr;</button>
+            </div>
+        `;
+    }
+
+    function onPersenChange(index, value) {
+        state.slots[index].persen = parseFloat(value) || 0;
+        renderStep2();
+    }
+
+    function addSlot() {
+        const select = document.getElementById('f_addSlot');
+        const id = parseInt(select.value, 10);
+        const w = NM.waktuMakans.find(x => x.id === id);
+        if (!w) return;
+        state.slots.push({ waktu_makan_id: w.id, nama: w.nama, jam: w.jam, persen: parseFloat(w.persen_default) });
+        renderStep2();
+    }
+
+    function removeSlot(index) {
+        if (state.slots.length <= 1) return;
+        state.slots.splice(index, 1);
+
+        Object.keys(state.porsi).forEach(golonganId => {
+            const slotMap = state.porsi[golonganId];
+            const newMap = {};
+            Object.keys(slotMap).forEach(k => {
+                const ki = parseInt(k, 10);
+                if (ki === index) return;
+                newMap[ki < index ? ki : ki - 1] = slotMap[k];
+            });
+            state.porsi[golonganId] = newMap;
+        });
+
+        renderStep2();
+    }
+
+    /* ---------- STEP 3 ---------- */
+    function getPorsi(golonganId, slotIndex) {
+        return num(state.porsi?.[golonganId]?.[slotIndex]);
+    }
+
+    function onPorsiChange(golonganId, slotIndex, value) {
+        if (!state.porsi[golonganId]) state.porsi[golonganId] = {};
+        const v = parseFloat(value);
+        if (!v || v <= 0) {
+            delete state.porsi[golonganId][slotIndex];
+        } else {
+            state.porsi[golonganId][slotIndex] = v;
+        }
+        renderStep3();
+    }
+
+    function renderStep3() {
+        const cols = state.slots;
+
+        let thead = '<tr><th class="row-label">Golongan</th>' +
+            cols.map(s => `<th>${s.nama}<br><span style="font-weight:400;">${s.jam ?? ''}</span></th>`).join('') +
+            '<th>Total Porsi</th><th>E (kkal)</th><th>P (g)</th><th>L (g)</th><th>KH (g)</th></tr>';
+
+        let bodyRows = '';
+        const totalPerSlot = cols.map(() => 0);
+        let totalE = 0, totalP = 0, totalL = 0, totalK = 0;
+
+        NM.golongans.forEach(g => {
+            let rowTotalPorsi = 0;
+            const cells = cols.map((s, i) => {
+                const v = getPorsi(g.id, i);
+                rowTotalPorsi += v;
+                totalPerSlot[i] += v * num(g.energi);
+                return `<td><input type="number" step="0.5" min="0" class="porsi-input" value="${v || ''}" oninput="onPorsiChange(${g.id}, ${i}, this.value)"></td>`;
+            }).join('');
+
+            const rowE = rowTotalPorsi * num(g.energi);
+            const rowP = rowTotalPorsi * num(g.protein);
+            const rowL = rowTotalPorsi * num(g.lemak);
+            const rowK = rowTotalPorsi * num(g.karbo);
+            totalE += rowE; totalP += rowP; totalL += rowL; totalK += rowK;
+
+            bodyRows += `<tr>
+                <td class="row-label">${g.nama}${g.sub ? `<small>${g.sub}</small>` : ''}</td>
+                ${cells}
+                <td>${rowTotalPorsi ? rowTotalPorsi.toFixed(1) : '-'}</td>
+                <td>${rowTotalPorsi ? fmt1(rowE) : '-'}</td>
+                <td>${rowTotalPorsi ? fmt1(rowP) : '-'}</td>
+                <td>${rowTotalPorsi ? fmt1(rowL) : '-'}</td>
+                <td>${rowTotalPorsi ? fmt1(rowK) : '-'}</td>
+            </tr>`;
+        });
+
+        const targetKalori = num(state.kalori), targetProtein = num(state.protein), targetLemak = num(state.lemak), targetKarbo = num(state.karbo);
+
+        function pct(diffBase, target) { return target > 0 ? Math.abs(diffBase - target) / target * 100 : 0; }
+        function cls(diffBase, target) { return pct(diffBase, target) <= 5 ? 'txt-green' : 'txt-red'; }
+
+        const energiSlotRow = `<tr>
+            <td class="row-label">Energi Aktual per Slot</td>
+            ${cols.map((s, i) => {
+                const targetSlot = targetKalori * num(s.persen) / 100;
+                return `<td class="${cls(totalPerSlot[i], targetSlot)}">${fmt1(totalPerSlot[i])}</td>`;
+            }).join('')}
+            <td colspan="5"></td>
+        </tr>`;
+
+        const energiFromMakro = (totalP * 4) + (totalL * 9) + (totalK * 4);
+        const persenP = energiFromMakro > 0 ? (totalP * 4 / energiFromMakro * 100) : 0;
+        const persenL = energiFromMakro > 0 ? (totalL * 9 / energiFromMakro * 100) : 0;
+        const persenK = energiFromMakro > 0 ? (totalK * 4 / energiFromMakro * 100) : 0;
+
+        const totalRow = `<tr>
+            <td class="row-label">TOTAL AKTUAL</td>
+            <td colspan="${cols.length}"></td>
+            <td></td>
+            <td class="${cls(totalE, targetKalori)}">${fmt1(totalE)}</td>
+            <td class="${cls(totalP, targetProtein)}">${fmt1(totalP)} <small>(${persenP.toFixed(0)}%)</small></td>
+            <td class="${cls(totalL, targetLemak)}">${fmt1(totalL)} <small>(${persenL.toFixed(0)}%)</small></td>
+            <td class="${cls(totalK, targetKarbo)}">${fmt1(totalK)} <small>(${persenK.toFixed(0)}%)</small></td>
+        </tr>`;
+
+        const targetRow = `<tr>
+            <td class="row-label">TARGET</td>
+            <td colspan="${cols.length}"></td>
+            <td></td>
+            <td>${fmt1(targetKalori)}</td>
+            <td>${fmt1(targetProtein)}</td>
+            <td>${fmt1(targetLemak)}</td>
+            <td>${fmt1(targetKarbo)}</td>
+        </tr>`;
+
+        document.getElementById('step3').innerHTML = `
+            <div class="matrix-wrap">
+                <table class="matrix">
+                    <thead>${thead}</thead>
+                    <tbody>${bodyRows}</tbody>
+                    <tfoot>${energiSlotRow}${totalRow}${targetRow}</tfoot>
+                </table>
+            </div>
+
+            <div class="wizard-actions">
+                <button type="button" class="btn btn-secondary" onclick="goStep(2)">&larr; Kembali</button>
+                <button type="button" class="btn" onclick="submitPerencanaan()">Simpan Perencanaan</button>
+            </div>
+        `;
+    }
+
+    function submitPerencanaan() {
+        if (!state.pasien_id) { alert('Pilih pasien terlebih dahulu.'); return; }
+
+        const totalPersen = state.slots.reduce((a, s) => a + num(s.persen), 0);
+        if (Math.abs(totalPersen - 100) > 0.05) {
+            if (!confirm(`Total persentase pembagian kalori saat ini ${totalPersen.toFixed(2)}%, tidak tepat 100%. Tetap lanjutkan?`)) return;
+        }
+
+        const adaPorsi = Object.values(state.porsi).some(slotMap => Object.values(slotMap).some(v => num(v) > 0));
+        if (!adaPorsi) {
+            if (!confirm('Belum ada porsi yang diisi pada langkah 3. Tetap simpan?')) return;
+        }
+
+        const payload = {
+            pasien_id: state.pasien_id,
+            tanggal: state.tanggal,
+            kalori: num(state.kalori),
+            protein: num(state.protein),
+            lemak: num(state.lemak),
+            karbo: num(state.karbo),
+            cairan: state.cairan,
+            slots: state.slots,
+            porsi: state.porsi,
+        };
+
+        fetch(NM.storeUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': window.CSRF_TOKEN,
+            },
+            body: JSON.stringify(payload),
+        })
+        .then(async res => {
+            const data = await res.json();
+            if (!res.ok) {
+                const msg = data.errors ? Object.values(data.errors).flat().join('\n') : 'Gagal menyimpan perencanaan.';
+                alert(msg);
+                return;
+            }
+            window.location = data.redirect;
+        })
+        .catch(() => alert('Terjadi kesalahan jaringan. Coba lagi.'));
+    }
+
+    goStep(1);
+</script>
+@endpush

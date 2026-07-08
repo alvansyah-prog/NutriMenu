@@ -1,0 +1,116 @@
+<?php
+
+use App\Models\Bahan;
+use App\Models\Edukasi;
+use App\Models\Golongan;
+use App\Models\IdeMasakan;
+use App\Models\StandarKalori;
+use App\Models\WaktuMakan;
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Konfigurasi Master Data
+    |--------------------------------------------------------------------------
+    |
+    | Setiap entri mendefinisikan satu resource master data yang dikelola
+    | lewat MasterController generik. Field bertipe "select"/"select_nullable"/
+    | "multiselect"/"datalist" akan diisi otomatis dari tabel terkait saat
+    | runtime (lihat MasterController::resolveOptions()).
+    |
+    */
+
+    'master' => [
+
+        'golongan' => [
+            'label' => 'Golongan Penukar',
+            'model' => Golongan::class,
+            'order_by' => 'urutan',
+            'fields' => [
+                ['key' => 'nama', 'label' => 'Nama Golongan', 'type' => 'text', 'required' => true],
+                ['key' => 'sub', 'label' => 'Sub Golongan', 'type' => 'text', 'required' => false, 'placeholder' => 'mis. Rendah Lemak (kosongkan jika tidak ada)'],
+                ['key' => 'label_output', 'label' => 'Label di Lembar Cetak', 'type' => 'text', 'required' => true, 'placeholder' => 'mis. Makanan pokok'],
+                ['key' => 'energi', 'label' => 'Energi (kkal) / porsi', 'type' => 'number', 'step' => '0.1', 'required' => true],
+                ['key' => 'protein', 'label' => 'Protein (g) / porsi', 'type' => 'number', 'step' => '0.1', 'required' => true],
+                ['key' => 'lemak', 'label' => 'Lemak (g) / porsi', 'type' => 'number', 'step' => '0.1', 'required' => true],
+                ['key' => 'karbo', 'label' => 'Karbohidrat (g) / porsi', 'type' => 'number', 'step' => '0.1', 'required' => true],
+                ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
+            ],
+            'columns' => ['nama', 'sub', 'label_output', 'energi', 'protein', 'lemak', 'karbo'],
+        ],
+
+        'bahan' => [
+            'label' => 'Bahan Makanan',
+            'model' => Bahan::class,
+            'order_by' => 'urutan',
+            'with' => ['golongan'],
+            'fields' => [
+                ['key' => 'golongan_id', 'label' => 'Golongan', 'type' => 'select', 'required' => true],
+                ['key' => 'nama', 'label' => 'Nama Bahan', 'type' => 'text', 'required' => true],
+                ['key' => 'gram', 'label' => 'Berat (gram) / porsi', 'type' => 'number', 'step' => '0.1', 'required' => false],
+                ['key' => 'urt_jumlah', 'label' => 'Jumlah URT / porsi', 'type' => 'number', 'step' => '0.01', 'required' => false, 'placeholder' => 'mis. 0.5 atau 6'],
+                ['key' => 'urt_satuan', 'label' => 'Satuan URT', 'type' => 'text', 'required' => false, 'placeholder' => 'mis. sendok makan, potong sedang'],
+                ['key' => 'waktu_ids', 'label' => 'Khusus Waktu Makan', 'type' => 'multiselect', 'required' => false, 'hint' => 'Kosongkan = cocok untuk semua waktu makan'],
+                ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
+            ],
+            'columns' => ['nama', 'golongan', 'gram', 'urt'],
+        ],
+
+        'waktu-makan' => [
+            'label' => 'Waktu Makan',
+            'model' => WaktuMakan::class,
+            'order_by' => 'urutan',
+            'fields' => [
+                ['key' => 'nama', 'label' => 'Nama Waktu Makan', 'type' => 'text', 'required' => true, 'placeholder' => 'mis. Makan Pagi'],
+                ['key' => 'jam', 'label' => 'Jam', 'type' => 'text', 'required' => false, 'placeholder' => 'mis. 07.00 - 08.00'],
+                ['key' => 'persen_default', 'label' => 'Persen Default (%)', 'type' => 'number', 'step' => '0.01', 'required' => true],
+                ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
+            ],
+            'columns' => ['nama', 'jam', 'persen_default'],
+        ],
+
+        'standar-kalori' => [
+            'label' => 'Standar Kalori',
+            'model' => StandarKalori::class,
+            'order_by' => 'urutan',
+            'fields' => [
+                ['key' => 'nama', 'label' => 'Nama Standar', 'type' => 'text', 'required' => true, 'placeholder' => 'mis. AKG 2019 — Perempuan 19-29 th'],
+                ['key' => 'kalori', 'label' => 'Kalori (kkal)', 'type' => 'number', 'step' => '1', 'required' => true],
+                ['key' => 'protein', 'label' => 'Protein (g)', 'type' => 'number', 'step' => '0.1', 'required' => true],
+                ['key' => 'lemak', 'label' => 'Lemak (g)', 'type' => 'number', 'step' => '0.1', 'required' => true],
+                ['key' => 'karbo', 'label' => 'Karbohidrat (g)', 'type' => 'number', 'step' => '0.1', 'required' => true],
+                ['key' => 'keterangan', 'label' => 'Keterangan', 'type' => 'text', 'required' => false],
+                ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
+            ],
+            'columns' => ['nama', 'kalori', 'protein', 'lemak', 'karbo'],
+        ],
+
+        'edukasi' => [
+            'label' => 'Edukasi',
+            'model' => Edukasi::class,
+            'order_by' => 'urutan',
+            'fields' => [
+                ['key' => 'kelompok', 'label' => 'Kelompok / Kasus', 'type' => 'datalist', 'required' => true, 'placeholder' => 'mis. Umum, Diabetes Melitus'],
+                ['key' => 'teks', 'label' => 'Teks Edukasi', 'type' => 'textarea', 'required' => true],
+                ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
+            ],
+            'columns' => ['kelompok', 'teks'],
+        ],
+
+        'ide-masakan' => [
+            'label' => 'Ide Masakan',
+            'model' => IdeMasakan::class,
+            'order_by' => 'urutan',
+            'with' => ['waktuMakan'],
+            'fields' => [
+                ['key' => 'waktu_makan_id', 'label' => 'Waktu Makan', 'type' => 'select_nullable', 'required' => false, 'hint' => 'Kosongkan jika berlaku untuk semua waktu makan'],
+                ['key' => 'teks', 'label' => 'Ide Masakan', 'type' => 'textarea', 'required' => true],
+                ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
+            ],
+            'columns' => ['waktu_makan', 'teks'],
+        ],
+
+    ],
+
+];
