@@ -100,7 +100,18 @@ class Perencanaan extends Model
             }
         }
 
-        $energiDariMakro = ($totalProtein * 4) + ($totalLemak * 9) + ($totalKarbo * 4);
+        // %Protein & %Lemak dihitung dari energi TOTAL aktual (bukan energi hasil
+        // konversi makro), lalu %Karbo diambil sebagai sisa — mengikuti konvensi
+        // worksheet Excel dokter agar ketiganya selalu berjumlah tepat 100%.
+        $persenProtein = 0;
+        $persenLemak = 0;
+        $persenKarbo = 0;
+
+        if ($totalEnergi > 0) {
+            $persenProtein = (int) round($totalProtein * 4 / $totalEnergi * 100);
+            $persenLemak = (int) round($totalLemak * 9 / $totalEnergi * 100);
+            $persenKarbo = 100 - $persenProtein - $persenLemak;
+        }
 
         return [
             'total' => [
@@ -110,9 +121,9 @@ class Perencanaan extends Model
                 'karbo' => round($totalKarbo, 1),
             ],
             'persen_makro' => [
-                'protein' => $energiDariMakro > 0 ? round(($totalProtein * 4 / $energiDariMakro) * 100, 1) : 0,
-                'lemak' => $energiDariMakro > 0 ? round(($totalLemak * 9 / $energiDariMakro) * 100, 1) : 0,
-                'karbo' => $energiDariMakro > 0 ? round(($totalKarbo * 4 / $energiDariMakro) * 100, 1) : 0,
+                'protein' => $persenProtein,
+                'lemak' => $persenLemak,
+                'karbo' => $persenKarbo,
             ],
             'per_slot' => $perSlot,
             'per_golongan' => $perGolongan,

@@ -339,19 +339,24 @@
             <td colspan="5"></td>
         </tr>`;
 
-        const energiFromMakro = (totalP * 4) + (totalL * 9) + (totalK * 4);
-        const persenP = energiFromMakro > 0 ? (totalP * 4 / energiFromMakro * 100) : 0;
-        const persenL = energiFromMakro > 0 ? (totalL * 9 / energiFromMakro * 100) : 0;
-        const persenK = energiFromMakro > 0 ? (totalK * 4 / energiFromMakro * 100) : 0;
+        // %Protein & %Lemak dari energi TOTAL aktual, %Karbo = sisanya — mengikuti
+        // konvensi worksheet Excel dokter (bukan dari energi hasil konversi makro),
+        // supaya ketiganya selalu berjumlah tepat 100%.
+        let persenP = 0, persenL = 0, persenK = 0;
+        if (totalE > 0) {
+            persenP = Math.round(totalP * 4 / totalE * 100);
+            persenL = Math.round(totalL * 9 / totalE * 100);
+            persenK = 100 - persenP - persenL;
+        }
 
         const totalRow = `<tr>
             <td class="row-label">TOTAL AKTUAL</td>
             <td colspan="${cols.length}"></td>
             <td></td>
             <td class="${cls(totalE, targetKalori)}">${fmt1(totalE)}</td>
-            <td class="${cls(totalP, targetProtein)}">${fmt1(totalP)} <small>(${persenP.toFixed(0)}%)</small></td>
-            <td class="${cls(totalL, targetLemak)}">${fmt1(totalL)} <small>(${persenL.toFixed(0)}%)</small></td>
-            <td class="${cls(totalK, targetKarbo)}">${fmt1(totalK)} <small>(${persenK.toFixed(0)}%)</small></td>
+            <td class="${cls(totalP, targetProtein)}">${fmt1(totalP)} <small>(${persenP}%)</small></td>
+            <td class="${cls(totalL, targetLemak)}">${fmt1(totalL)} <small>(${persenL}%)</small></td>
+            <td class="${cls(totalK, targetKarbo)}">${fmt1(totalK)} <small>(${persenK}%)</small></td>
         </tr>`;
 
         const targetRow = `<tr>
