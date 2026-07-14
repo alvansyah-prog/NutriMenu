@@ -74,13 +74,13 @@ class DatabaseSeeder extends Seeder
 
     protected function seedWaktuMakan(): array
     {
+        // 5 slot sesuai worksheet terbaru dokter (tanpa Selingan Malam), total 100%.
         $rows = [
-            'pagi' => ['nama' => 'Makan Pagi', 'jam' => '07.00 - 08.00', 'persen_default' => 20],
-            'sel_pagi' => ['nama' => 'Selingan Pagi', 'jam' => '09.00 - 10.00', 'persen_default' => 15],
-            'siang' => ['nama' => 'Makan Siang', 'jam' => '12.00 - 13.00', 'persen_default' => 25],
-            'sel_sore' => ['nama' => 'Selingan Sore', 'jam' => '15.00 - 16.00', 'persen_default' => 10],
-            'malam' => ['nama' => 'Makan Malam', 'jam' => '18.00 - 19.00', 'persen_default' => 20],
-            'sel_malam' => ['nama' => 'Selingan Malam', 'jam' => '21.00', 'persen_default' => 10],
+            'pagi' => ['nama' => 'Sarapan', 'jam' => '07.00 - 08.00', 'tipe' => 'utama', 'persen_default' => 20],
+            'sel_pagi' => ['nama' => 'Selingan Pagi', 'jam' => '09.00 - 10.00', 'tipe' => 'selingan', 'persen_default' => 15],
+            'siang' => ['nama' => 'Makan Siang', 'jam' => '12.00 - 13.00', 'tipe' => 'utama', 'persen_default' => 25],
+            'sel_sore' => ['nama' => 'Selingan Sore', 'jam' => '15.00 - 16.00', 'tipe' => 'selingan', 'persen_default' => 15],
+            'malam' => ['nama' => 'Makan Malam', 'jam' => '18.00 - 19.00', 'tipe' => 'utama', 'persen_default' => 25],
         ];
 
         $models = [];
@@ -98,7 +98,7 @@ class DatabaseSeeder extends Seeder
 
     protected function seedBahan(array $g, array $w): void
     {
-        $selingan = [$w['sel_pagi']->id, $w['sel_sore']->id, $w['sel_malam']->id];
+        $selingan = [$w['sel_pagi']->id, $w['sel_sore']->id];
 
         $data = [
             // Gol I
@@ -226,7 +226,6 @@ class DatabaseSeeder extends Seeder
             ['waktu' => 'siang', 'teks' => 'Bihun ayam sawi + Empal daging + Apel'],
             ['waktu' => 'sel_sore', 'teks' => 'Es kacang hijau'],
             ['waktu' => 'malam', 'teks' => 'Nasi + Tumis teri nasi + Telur orak-arik + Sayur daun katuk + Semangka'],
-            ['waktu' => 'sel_malam', 'teks' => 'Roti selai + Kacang mete'],
         ];
 
         foreach ($rows as $i => $row) {

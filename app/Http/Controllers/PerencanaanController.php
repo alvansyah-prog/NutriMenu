@@ -10,6 +10,7 @@ use App\Models\Pasien;
 use App\Models\Pengaturan;
 use App\Models\Perencanaan;
 use App\Models\StandarKalori;
+use App\Models\TemplatePorsi;
 use App\Models\WaktuMakan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -47,6 +48,10 @@ class PerencanaanController extends Controller
             ['id', 'nama', 'sub', 'label_output', 'energi', 'protein', 'lemak', 'karbo']
         );
 
+        $templatePorsis = TemplatePorsi::query()->where('aktif', true)->orderBy('urutan')->get(
+            ['id', 'nama', 'kalori_acuan', 'porsi_per_golongan']
+        );
+
         $prefill = null;
         if ($request->filled('from')) {
             $sumber = Perencanaan::query()->find($request->integer('from'));
@@ -69,6 +74,7 @@ class PerencanaanController extends Controller
             'standarKaloris' => $standarKaloris,
             'waktuMakans' => $waktuMakans,
             'golongans' => $golongans,
+            'templatePorsis' => $templatePorsis,
             'cairanDefault' => Pengaturan::get('cairan_default', '1,5-2 liter/hari'),
             'today' => now()->format('Y-m-d'),
             'preselectPasienId' => $request->filled('pasien_id') ? $request->integer('pasien_id') : null,
@@ -146,13 +152,15 @@ class PerencanaanController extends Controller
 
         $lokasiPraktiks = LokasiPraktik::query()->where('aktif', true)->orderBy('urutan')->get();
 
+        $waktuMakans = WaktuMakan::query()->get()->keyBy('id');
+
         $dokter = [
             'nama' => Pengaturan::get('nama_dokter', ''),
             'gelar_sub' => Pengaturan::get('gelar_sub', ''),
         ];
 
         return view('perencanaan.cetak', compact(
-            'perencanaan', 'aktual', 'golongans', 'ideMasakan', 'edukasiTerpilih', 'lokasiPraktiks', 'dokter'
+            'perencanaan', 'aktual', 'golongans', 'ideMasakan', 'edukasiTerpilih', 'lokasiPraktiks', 'waktuMakans', 'dokter'
         ));
     }
 

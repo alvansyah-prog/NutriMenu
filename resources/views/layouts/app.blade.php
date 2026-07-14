@@ -212,6 +212,7 @@
                 <a href="{{ route('pasien.index') }}" class="nav-link {{ request()->routeIs('pasien.*') ? 'active' : '' }}">🧑‍🤝‍🧑 Pasien</a>
                 <a href="{{ route('perencanaan.create') }}" class="nav-link {{ request()->routeIs('perencanaan.create') || request()->routeIs('perencanaan.store') ? 'active' : '' }}">📝 Perencanaan Menu</a>
                 <a href="{{ route('riwayat.index') }}" class="nav-link {{ request()->routeIs('riwayat.*') || request()->routeIs('perencanaan.show') ? 'active' : '' }}">🕘 Riwayat</a>
+                <a href="{{ route('food-recall.index') }}" class="nav-link {{ request()->routeIs('food-recall.*') ? 'active' : '' }}">🍽️ Food Recall 24 Jam</a>
             </nav>
             <div class="nav-group">
                 <div class="nav-label">Master Data</div>
@@ -222,6 +223,7 @@
                     <a href="{{ route('master.index', 'standar-kalori') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'standar-kalori' ? 'active' : '' }}">Standar Kalori</a>
                     <a href="{{ route('master.index', 'edukasi') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'edukasi' ? 'active' : '' }}">Edukasi</a>
                     <a href="{{ route('master.index', 'ide-masakan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'ide-masakan' ? 'active' : '' }}">Ide Masakan</a>
+                    <a href="{{ route('template-porsi.index') }}" class="nav-link {{ request()->routeIs('template-porsi.*') ? 'active' : '' }}">Template Porsi</a>
                 </div>
             </div>
             <div class="nav-group">

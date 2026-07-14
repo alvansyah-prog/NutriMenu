@@ -2,10 +2,12 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FoodRecallController;
 use App\Http\Controllers\MasterController;
 use App\Http\Controllers\PasienController;
 use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\PerencanaanController;
+use App\Http\Controllers\TemplatePorsiController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -34,6 +36,22 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('/riwayat', [PerencanaanController::class, 'riwayat'])->name('riwayat.index');
+
+    Route::prefix('food-recall')->name('food-recall.')->group(function () {
+        Route::get('/', [FoodRecallController::class, 'index'])->name('index');
+        Route::get('/buat', [FoodRecallController::class, 'create'])->name('create');
+        Route::post('/', [FoodRecallController::class, 'store'])->name('store');
+        Route::get('/{foodRecall}', [FoodRecallController::class, 'show'])->name('show');
+        Route::delete('/{foodRecall}', [FoodRecallController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::prefix('template-porsi')->name('template-porsi.')->group(function () {
+        Route::get('/', [TemplatePorsiController::class, 'index'])->name('index');
+        Route::post('/', [TemplatePorsiController::class, 'store'])->name('store');
+        Route::patch('/{templatePorsi}', [TemplatePorsiController::class, 'update'])->name('update');
+        Route::delete('/{templatePorsi}', [TemplatePorsiController::class, 'destroy'])->name('destroy');
+        Route::patch('/{templatePorsi}/toggle', [TemplatePorsiController::class, 'toggle'])->name('toggle');
+    });
 
     Route::prefix('master/{slug}')->name('master.')->group(function () {
         Route::get('/', [MasterController::class, 'index'])->name('index');

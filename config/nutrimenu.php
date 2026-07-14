@@ -62,12 +62,16 @@ return [
             'model' => WaktuMakan::class,
             'order_by' => 'urutan',
             'fields' => [
-                ['key' => 'nama', 'label' => 'Nama Waktu Makan', 'type' => 'text', 'required' => true, 'placeholder' => 'mis. Makan Pagi'],
+                ['key' => 'nama', 'label' => 'Nama Waktu Makan', 'type' => 'text', 'required' => true, 'placeholder' => 'mis. Sarapan'],
                 ['key' => 'jam', 'label' => 'Jam', 'type' => 'text', 'required' => false, 'placeholder' => 'mis. 07.00 - 08.00'],
+                ['key' => 'tipe', 'label' => 'Tipe', 'type' => 'select', 'required' => true, 'options' => [
+                    ['value' => 'utama', 'label' => 'Makan Utama'],
+                    ['value' => 'selingan', 'label' => 'Selingan'],
+                ], 'hint' => 'Menentukan tampilan di lembar cetak: Makan Utama dipisah per kategori, Selingan digabung jadi satu daftar camilan.'],
                 ['key' => 'persen_default', 'label' => 'Persen Default (%)', 'type' => 'number', 'step' => '0.01', 'required' => true],
                 ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
             ],
-            'columns' => ['nama', 'jam', 'persen_default'],
+            'columns' => ['nama', 'jam', 'tipe', 'persen_default'],
         ],
 
         'standar-kalori' => [

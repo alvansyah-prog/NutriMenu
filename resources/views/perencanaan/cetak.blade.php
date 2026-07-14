@@ -182,9 +182,25 @@
                 </div>
             </div>
 
+            @php
+                $formatBahan = function ($b, $porsi) {
+                    $gram = $b->gramScaled($porsi);
+                    $urt = $b->urtScaled($porsi);
+                    if ($gram !== null && $urt !== null) {
+                        return "{$b->nama} (" . rtrim(rtrim(number_format($gram, 1), '0'), '.') . " g / {$urt})";
+                    } elseif ($gram !== null) {
+                        return "{$b->nama} (" . rtrim(rtrim(number_format($gram, 1), '0'), '.') . " g)";
+                    } elseif ($urt !== null) {
+                        return "{$b->nama} ({$urt})";
+                    }
+                    return $b->nama;
+                };
+            @endphp
+
             @foreach ($perencanaan->slots as $index => $slot)
                 @php
                     $waktuId = $slot['waktu_makan_id'] ?? null;
+                    $tipeSlot = ($waktuId ? $waktuMakans->get($waktuId)?->tipe : null) ?? 'utama';
                     $porsiSlot = [];
                     foreach ($golongans->sortBy('urutan') as $golongan) {
                         $jumlahPorsi = (float) ($perencanaan->porsi[$golongan->id][$index] ?? 0);
@@ -204,36 +220,38 @@
                             <span class="jam">{{ $slot['jam'] ?? '' }}</span>
                         </div>
                         <div class="slot-body">
-                            @foreach ($porsiSlot as $entry)
+                            @if ($tipeSlot === 'selingan')
                                 @php
-                                    $golongan = $entry['golongan'];
-                                    $porsi = $entry['porsi'];
-                                    $bahanTeks = $golongan->bahans
-                                        ->filter(fn ($b) => $b->cocokUntukWaktu($waktuId))
-                                        ->map(function ($b) use ($porsi) {
-                                            $parts = [];
-                                            $gram = $b->gramScaled($porsi);
-                                            $urt = $b->urtScaled($porsi);
-                                            if ($gram !== null && $urt !== null) {
-                                                $parts[] = "{$b->nama} (" . rtrim(rtrim(number_format($gram, 1), '0'), '.') . " g / {$urt})";
-                                            } elseif ($gram !== null) {
-                                                $parts[] = "{$b->nama} (" . rtrim(rtrim(number_format($gram, 1), '0'), '.') . " g)";
-                                            } elseif ($urt !== null) {
-                                                $parts[] = "{$b->nama} ({$urt})";
-                                            } else {
-                                                $parts[] = $b->nama;
-                                            }
-                                            return $parts[0];
-                                        })
+                                    $camilanTeks = collect($porsiSlot)
+                                        ->flatMap(fn ($entry) => $entry['golongan']->bahans
+                                            ->filter(fn ($b) => $b->cocokUntukWaktu($waktuId))
+                                            ->map(fn ($b) => $formatBahan($b, $entry['porsi'])))
                                         ->implode(' / ');
                                 @endphp
-                                @if ($bahanTeks !== '')
+                                @if ($camilanTeks !== '')
                                     <div class="kategori-row">
-                                        <span class="chip">{{ $golongan->label_output }}</span>
-                                        <span class="kategori-isi">{{ $bahanTeks }}</span>
+                                        <span class="chip">Camilan</span>
+                                        <span class="kategori-isi">{{ $camilanTeks }}</span>
                                     </div>
                                 @endif
-                            @endforeach
+                            @else
+                                @foreach ($porsiSlot as $entry)
+                                    @php
+                                        $golongan = $entry['golongan'];
+                                        $porsi = $entry['porsi'];
+                                        $bahanTeks = $golongan->bahans
+                                            ->filter(fn ($b) => $b->cocokUntukWaktu($waktuId))
+                                            ->map(fn ($b) => $formatBahan($b, $porsi))
+                                            ->implode(' / ');
+                                    @endphp
+                                    @if ($bahanTeks !== '')
+                                        <div class="kategori-row">
+                                            <span class="chip">{{ $golongan->label_output }}</span>
+                                            <span class="kategori-isi">{{ $bahanTeks }}</span>
+                                        </div>
+                                    @endif
+                                @endforeach
+                            @endif
 
                             @if ($ide)
                                 <div class="ide-masakan"><b>Ide masakan:</b> {{ $ide->teks }}</div>

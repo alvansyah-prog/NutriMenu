@@ -145,6 +145,13 @@ class MasterController extends Controller
         $rules = [];
         $rules[] = ($field['required'] ?? false) ? 'required' : 'nullable';
 
+        if (!empty($field['options']) && in_array($field['type'], ['select', 'select_nullable'])) {
+            // Opsi statis (bukan lookup relasi DB) — nilainya string tetap, mis. enum.
+            $rules[] = 'in:' . implode(',', array_column($field['options'], 'value'));
+
+            return $rules;
+        }
+
         $rules[] = match ($field['type']) {
             'number' => 'numeric',
             'select', 'select_nullable' => 'integer',
@@ -170,6 +177,10 @@ class MasterController extends Controller
 
     protected function resolveOptions(array $field): array
     {
+        if (!empty($field['options'])) {
+            return $field['options'];
+        }
+
         return match ($field['key']) {
             'golongan_id' => Golongan::query()->orderBy('urutan')->get()
                 ->map(fn ($g) => ['value' => $g->id, 'label' => $g->nama_lengkap])->all(),

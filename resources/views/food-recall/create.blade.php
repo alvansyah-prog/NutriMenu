@@ -1,0 +1,302 @@
+@extends('layouts.app')
+
+@section('title', 'Food Recall 24 Jam')
+
+@section('content')
+    <div class="card">
+        <div class="card-title">Food Recall 24 Jam</div>
+
+        <div class="form-group">
+            <label>Pasien</label>
+            <select class="form-control" id="f_pasien"></select>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Tanggal</label>
+                <input type="date" class="form-control" id="f_tanggal">
+            </div>
+            <div class="form-group">
+                <label>Ambil Target dari Perencanaan (opsional)</label>
+                <select class="form-control" id="f_perencanaan"></select>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Target Kalori (kkal)</label>
+                <input type="number" step="1" class="form-control" id="f_kalori_target">
+            </div>
+            <div class="form-group">
+                <label>Target Protein (g)</label>
+                <input type="number" step="0.1" class="form-control" id="f_protein_target">
+            </div>
+            <div class="form-group">
+                <label>Target Lemak (g)</label>
+                <input type="number" step="0.1" class="form-control" id="f_lemak_target">
+            </div>
+            <div class="form-group">
+                <label>Target Karbohidrat (g)</label>
+                <input type="number" step="0.1" class="form-control" id="f_karbo_target">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Catatan</label>
+            <textarea class="form-control" id="f_catatan" rows="2"></textarea>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="toolbar">
+            <div class="card-title" style="margin:0;">Makanan &amp; Minuman yang Dikonsumsi</div>
+            <button type="button" class="btn btn-outline" onclick="addItem()">+ Tambah Baris</button>
+        </div>
+        <div id="itemsContainer"></div>
+    </div>
+
+    <div class="wizard-actions" style="margin-bottom:24px;">
+        <a href="{{ route('food-recall.index') }}" class="btn btn-secondary">&larr; Kembali</a>
+        <button type="button" class="btn" onclick="submitFoodRecall()">Simpan Food Recall</button>
+    </div>
+@endsection
+
+@push('styles')
+<style>
+    .txt-green { color: var(--hijau-dark); font-weight: 600; }
+    .txt-red { color: var(--merah); font-weight: 600; }
+    .wizard-actions { display: flex; justify-content: space-between; }
+    table.item-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    table.item-tbl th, table.item-tbl td { border: 1px solid var(--border); padding: 7px 9px; }
+    table.item-tbl th { background: var(--hijau-light); color: var(--hijau-dark); font-size: 12px; text-align: left; }
+    table.item-tbl select, table.item-tbl input { width: 100%; padding: 5px; border: 1px solid var(--border); border-radius: 5px; }
+    table.item-tbl tfoot td { font-weight: 700; background: #fafcfb; }
+</style>
+@endpush
+
+@push('scripts')
+<script>
+    const NM = @json($bootstrap);
+
+    const state = {
+        pasien_id: null,
+        tanggal: NM.today,
+        kalori_target: '',
+        protein_target: '',
+        lemak_target: '',
+        karbo_target: '',
+        catatan: '',
+        items: [{ bahan_id: null, waktu_makan_id: null, gram_dimakan: '' }],
+    };
+
+    function num(n) { n = parseFloat(n); return isFinite(n) ? n : 0; }
+    function fmt1(n) { n = parseFloat(n); return isFinite(n) ? n.toFixed(1) : '0.0'; }
+
+    function bahanOptionsHtml(selectedId) {
+        const groups = {};
+        NM.bahans.forEach(b => {
+            if (!groups[b.golongan_label]) groups[b.golongan_label] = [];
+            groups[b.golongan_label].push(b);
+        });
+        let html = '<option value="">-- pilih bahan --</option>';
+        Object.keys(groups).forEach(label => {
+            html += `<optgroup label="${label}">`;
+            groups[label].forEach(b => {
+                html += `<option value="${b.id}" ${b.id === selectedId ? 'selected' : ''}>${b.nama}</option>`;
+            });
+            html += '</optgroup>';
+        });
+        return html;
+    }
+
+    function waktuOptionsHtml(selectedId) {
+        let html = '<option value="">-- semua / tidak spesifik --</option>';
+        NM.waktuMakans.forEach(w => {
+            html += `<option value="${w.id}" ${w.id === selectedId ? 'selected' : ''}>${w.nama}</option>`;
+        });
+        return html;
+    }
+
+    function hitungItem(item) {
+        const bahan = NM.bahans.find(b => b.id === item.bahan_id);
+        if (!bahan || !bahan.gram || !num(item.gram_dimakan)) {
+            return { porsi: 0, energi: 0, protein: 0, lemak: 0, karbo: 0 };
+        }
+        const porsi = num(item.gram_dimakan) / bahan.gram;
+        return {
+            porsi,
+            energi: porsi * num(bahan.energi),
+            protein: porsi * num(bahan.protein),
+            lemak: porsi * num(bahan.lemak),
+            karbo: porsi * num(bahan.karbo),
+        };
+    }
+
+    function addItem() {
+        state.items.push({ bahan_id: null, waktu_makan_id: null, gram_dimakan: '' });
+        renderItems();
+    }
+
+    function removeItem(index) {
+        if (state.items.length <= 1) return;
+        state.items.splice(index, 1);
+        renderItems();
+    }
+
+    function onItemChange(index, field, value) {
+        state.items[index][field] = (field === 'bahan_id' || field === 'waktu_makan_id')
+            ? (value ? parseInt(value, 10) : null)
+            : value;
+        renderItems();
+    }
+
+    function cls(diffBase, target) {
+        if (!target) return '';
+        return Math.abs(diffBase - target) / target * 100 <= 5 ? 'txt-green' : 'txt-red';
+    }
+
+    function renderItems() {
+        let totalE = 0, totalP = 0, totalL = 0, totalK = 0;
+
+        const rows = state.items.map((item, i) => {
+            const hasil = hitungItem(item);
+            totalE += hasil.energi; totalP += hasil.protein; totalL += hasil.lemak; totalK += hasil.karbo;
+
+            return `<tr>
+                <td><select onchange="onItemChange(${i}, 'waktu_makan_id', this.value)">${waktuOptionsHtml(item.waktu_makan_id)}</select></td>
+                <td><select onchange="onItemChange(${i}, 'bahan_id', this.value)">${bahanOptionsHtml(item.bahan_id)}</select></td>
+                <td><input type="number" step="0.1" min="0" value="${item.gram_dimakan}" oninput="onItemChange(${i}, 'gram_dimakan', this.value)" placeholder="gram"></td>
+                <td style="text-align:center;">${hasil.porsi ? hasil.porsi.toFixed(2) : '-'}</td>
+                <td style="text-align:center;">${hasil.energi ? fmt1(hasil.energi) : '-'}</td>
+                <td style="text-align:center;">${hasil.protein ? fmt1(hasil.protein) : '-'}</td>
+                <td style="text-align:center;">${hasil.lemak ? fmt1(hasil.lemak) : '-'}</td>
+                <td style="text-align:center;">${hasil.karbo ? fmt1(hasil.karbo) : '-'}</td>
+                <td><button type="button" class="btn btn-danger btn-sm" onclick="removeItem(${i})" ${state.items.length <= 1 ? 'disabled' : ''}>Hapus</button></td>
+            </tr>`;
+        }).join('');
+
+        const targetE = num(document.getElementById('f_kalori_target')?.value ?? state.kalori_target);
+        const targetP = num(document.getElementById('f_protein_target')?.value ?? state.protein_target);
+        const targetL = num(document.getElementById('f_lemak_target')?.value ?? state.lemak_target);
+        const targetK = num(document.getElementById('f_karbo_target')?.value ?? state.karbo_target);
+
+        const energiFromMakro = totalE;
+        let persenP = 0, persenL = 0, persenK = 0;
+        if (energiFromMakro > 0) {
+            persenP = Math.round(totalP * 4 / energiFromMakro * 100);
+            persenL = Math.round(totalL * 9 / energiFromMakro * 100);
+            persenK = 100 - persenP - persenL;
+        }
+
+        document.getElementById('itemsContainer').innerHTML = `
+            <table class="item-tbl">
+                <thead>
+                    <tr>
+                        <th>Waktu Makan</th><th>Bahan</th><th>Gram Dimakan</th><th>Porsi</th>
+                        <th>E (kkal)</th><th>P (g)</th><th>L (g)</th><th>KH (g)</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="4">TOTAL ASUPAN</td>
+                        <td class="${cls(totalE, targetE)}">${fmt1(totalE)}</td>
+                        <td class="${cls(totalP, targetP)}">${fmt1(totalP)} <small>(${persenP}%)</small></td>
+                        <td class="${cls(totalL, targetL)}">${fmt1(totalL)} <small>(${persenL}%)</small></td>
+                        <td class="${cls(totalK, targetK)}">${fmt1(totalK)} <small>(${persenK}%)</small></td>
+                        <td></td>
+                    </tr>
+                    ${(targetE || targetP || targetL || targetK) ? `<tr>
+                        <td colspan="4">TARGET</td>
+                        <td>${fmt1(targetE)}</td>
+                        <td>${fmt1(targetP)}</td>
+                        <td>${fmt1(targetL)}</td>
+                        <td>${fmt1(targetK)}</td>
+                        <td></td>
+                    </tr>` : ''}
+                </tfoot>
+            </table>
+        `;
+    }
+
+    function renderPasienSelect() {
+        const options = `<option value="">-- pilih pasien --</option>` +
+            NM.pasiens.map(p => `<option value="${p.id}">${p.nama} (${p.usia} th, ${p.jenis_kelamin})</option>`).join('');
+        document.getElementById('f_pasien').innerHTML = options;
+    }
+
+    function renderPerencanaanSelect() {
+        const list = NM.perencanaans.filter(p => p.pasien_id === state.pasien_id);
+        const options = `<option value="">-- pilih perencanaan --</option>` +
+            list.map(p => `<option value="${p.id}">${p.tanggal} — ${p.kalori} kkal</option>`).join('');
+        document.getElementById('f_perencanaan').innerHTML = options;
+    }
+
+    document.getElementById('f_pasien').addEventListener('change', function () {
+        state.pasien_id = this.value ? parseInt(this.value, 10) : null;
+        renderPerencanaanSelect();
+    });
+
+    document.getElementById('f_perencanaan').addEventListener('change', function () {
+        const p = NM.perencanaans.find(x => x.id == this.value);
+        if (p) {
+            document.getElementById('f_kalori_target').value = p.kalori;
+            document.getElementById('f_protein_target').value = p.protein;
+            document.getElementById('f_lemak_target').value = p.lemak;
+            document.getElementById('f_karbo_target').value = p.karbo;
+            renderItems();
+        }
+    });
+
+    ['f_kalori_target', 'f_protein_target', 'f_lemak_target', 'f_karbo_target'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderItems);
+    });
+
+    function submitFoodRecall() {
+        const pasienId = document.getElementById('f_pasien').value;
+        if (!pasienId) { alert('Pilih pasien terlebih dahulu.'); return; }
+
+        const items = state.items
+            .filter(i => i.bahan_id && num(i.gram_dimakan) > 0)
+            .map(i => ({ bahan_id: i.bahan_id, waktu_makan_id: i.waktu_makan_id, gram_dimakan: num(i.gram_dimakan) }));
+
+        if (items.length === 0) { alert('Tambahkan minimal 1 bahan yang dimakan.'); return; }
+
+        const payload = {
+            pasien_id: parseInt(pasienId, 10),
+            tanggal: document.getElementById('f_tanggal').value,
+            kalori_target: document.getElementById('f_kalori_target').value || null,
+            protein_target: document.getElementById('f_protein_target').value || null,
+            lemak_target: document.getElementById('f_lemak_target').value || null,
+            karbo_target: document.getElementById('f_karbo_target').value || null,
+            catatan: document.getElementById('f_catatan').value || null,
+            items,
+        };
+
+        fetch(NM.storeUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': window.CSRF_TOKEN,
+            },
+            body: JSON.stringify(payload),
+        })
+        .then(async res => {
+            const data = await res.json();
+            if (!res.ok) {
+                const msg = data.errors ? Object.values(data.errors).flat().join('\n') : 'Gagal menyimpan food recall.';
+                alert(msg);
+                return;
+            }
+            window.location = data.redirect;
+        })
+        .catch(() => alert('Terjadi kesalahan jaringan. Coba lagi.'));
+    }
+
+    document.getElementById('f_tanggal').value = NM.today;
+    renderPasienSelect();
+    renderPerencanaanSelect();
+    renderItems();
+</script>
+@endpush

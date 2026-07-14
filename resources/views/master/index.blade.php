@@ -65,6 +65,9 @@
                                         @case('persen_default')
                                             {{ number_format($item->persen_default, 2) }}%
                                             @break
+                                        @case('tipe')
+                                            <span class="badge {{ $item->tipe === 'selingan' ? 'badge-gray' : 'badge-green' }}">{{ $item->tipe === 'selingan' ? 'Selingan' : 'Makan Utama' }}</span>
+                                            @break
                                         @case('keterangan')
                                             {{ $item->keterangan ?? '-' }}
                                             @break

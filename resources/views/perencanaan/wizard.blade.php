@@ -62,7 +62,14 @@
             waktu_makan_id: w.id, nama: w.nama, jam: w.jam, persen: parseFloat(w.persen_default),
         })),
         porsi: NM.prefill?.porsi ? JSON.parse(JSON.stringify(NM.prefill.porsi)) : {},
+        totalPorsi: {},
     };
+
+    // Turunkan Total Porsi awal per golongan dari porsi yang sudah ada (alur duplikat)
+    Object.keys(state.porsi).forEach(golonganId => {
+        const jumlah = Object.values(state.porsi[golonganId]).reduce((a, v) => a + (parseFloat(v) || 0), 0);
+        if (jumlah > 0) state.totalPorsi[golonganId] = jumlah;
+    });
 
     function fmt1(n) { n = parseFloat(n); return isFinite(n) ? n.toFixed(1) : '0.0'; }
     function num(n) { n = parseFloat(n); return isFinite(n) ? n : 0; }
@@ -277,6 +284,58 @@
         return num(state.porsi?.[golonganId]?.[slotIndex]);
     }
 
+    // Bagi Total Porsi ke tiap slot waktu makan secara proporsional terhadap
+    // persen di Langkah 2, dibulatkan ke kelipatan 0.5. Slot terakhir menyerap
+    // sisa pembulatan supaya jumlahnya selalu tepat sama dengan Total Porsi.
+    function distribusikan(total, slots) {
+        total = parseFloat(total) || 0;
+        const sumPersen = slots.reduce((a, s) => a + num(s.persen), 0);
+
+        if (total <= 0 || sumPersen <= 0 || slots.length === 0) {
+            return slots.map(() => 0);
+        }
+
+        const hasil = slots.map(s => Math.round((total * (num(s.persen) / sumPersen)) * 2) / 2);
+        const sisaUntukSlotTerakhir = total - hasil.slice(0, -1).reduce((a, v) => a + v, 0);
+        // Clamp ke 0 — pembulatan sel-sel sebelumnya bisa saja sudah melebihi
+        // total (mis. pembagian rata 4x25%), jangan sampai slot terakhir negatif.
+        hasil[hasil.length - 1] = Math.max(0, Math.round(sisaUntukSlotTerakhir * 2) / 2);
+
+        return hasil;
+    }
+
+    function applyTotalPorsi(golonganId, value) {
+        const v = parseFloat(value);
+
+        if (!v || v <= 0) {
+            delete state.totalPorsi[golonganId];
+            delete state.porsi[golonganId];
+            return;
+        }
+
+        state.totalPorsi[golonganId] = v;
+        const hasil = distribusikan(v, state.slots);
+        const map = {};
+        hasil.forEach((jumlah, i) => { if (jumlah > 0) map[i] = jumlah; });
+        state.porsi[golonganId] = map;
+    }
+
+    function onTotalPorsiChange(golonganId, value) {
+        applyTotalPorsi(golonganId, value);
+        renderStep3();
+    }
+
+    function onTemplateChange(templateId) {
+        const t = (NM.templatePorsis || []).find(x => x.id == templateId);
+        if (!t) return;
+
+        Object.keys(t.porsi_per_golongan || {}).forEach(golonganId => {
+            applyTotalPorsi(golonganId, t.porsi_per_golongan[golonganId]);
+        });
+
+        renderStep3();
+    }
+
     function onPorsiChange(golonganId, slotIndex, value) {
         if (!state.porsi[golonganId]) state.porsi[golonganId] = {};
         const v = parseFloat(value);
@@ -291,9 +350,9 @@
     function renderStep3() {
         const cols = state.slots;
 
-        let thead = '<tr><th class="row-label">Golongan</th>' +
+        let thead = '<tr><th class="row-label">Golongan</th><th>Total Porsi</th>' +
             cols.map(s => `<th>${s.nama}<br><span style="font-weight:400;">${s.jam ?? ''}</span></th>`).join('') +
-            '<th>Total Porsi</th><th>E (kkal)</th><th>P (g)</th><th>L (g)</th><th>KH (g)</th></tr>';
+            '<th>E (kkal)</th><th>P (g)</th><th>L (g)</th><th>KH (g)</th></tr>';
 
         let bodyRows = '';
         const totalPerSlot = cols.map(() => 0);
@@ -301,12 +360,21 @@
 
         NM.golongans.forEach(g => {
             let rowTotalPorsi = 0;
-            const cells = cols.map((s, i) => {
+            const cellValues = cols.map((s, i) => {
                 const v = getPorsi(g.id, i);
                 rowTotalPorsi += v;
                 totalPerSlot[i] += v * num(g.energi);
-                return `<td><input type="number" step="0.5" min="0" class="porsi-input" value="${v || ''}" oninput="onPorsiChange(${g.id}, ${i}, this.value)"></td>`;
-            }).join('');
+                return v;
+            });
+            const cells = cellValues.map((v, i) => `<td><input type="number" step="0.5" min="0" class="porsi-input" value="${v || ''}" oninput="onPorsiChange(${g.id}, ${i}, this.value)"></td>`).join('');
+
+            const targetPorsi = state.totalPorsi[g.id];
+            const cocok = targetPorsi ? Math.abs(rowTotalPorsi - targetPorsi) < 0.05 : null;
+            const targetClass = cocok === null ? '' : (cocok ? 'txt-green' : 'txt-red');
+            const totalPorsiCell = `<td>
+                <input type="number" step="0.5" min="0" class="porsi-input ${targetClass}" value="${targetPorsi || ''}" oninput="onTotalPorsiChange(${g.id}, this.value)">
+                ${targetPorsi ? `<div style="font-size:11px;" class="${targetClass}">terisi: ${rowTotalPorsi.toFixed(1)}</div>` : ''}
+            </td>`;
 
             const rowE = rowTotalPorsi * num(g.energi);
             const rowP = rowTotalPorsi * num(g.protein);
@@ -316,8 +384,8 @@
 
             bodyRows += `<tr>
                 <td class="row-label">${g.nama}${g.sub ? `<small>${g.sub}</small>` : ''}</td>
+                ${totalPorsiCell}
                 ${cells}
-                <td>${rowTotalPorsi ? rowTotalPorsi.toFixed(1) : '-'}</td>
                 <td>${rowTotalPorsi ? fmt1(rowE) : '-'}</td>
                 <td>${rowTotalPorsi ? fmt1(rowP) : '-'}</td>
                 <td>${rowTotalPorsi ? fmt1(rowL) : '-'}</td>
@@ -332,11 +400,12 @@
 
         const energiSlotRow = `<tr>
             <td class="row-label">Energi Aktual per Slot</td>
+            <td></td>
             ${cols.map((s, i) => {
                 const targetSlot = targetKalori * num(s.persen) / 100;
                 return `<td class="${cls(totalPerSlot[i], targetSlot)}">${fmt1(totalPerSlot[i])}</td>`;
             }).join('')}
-            <td colspan="5"></td>
+            <td colspan="4"></td>
         </tr>`;
 
         // %Protein & %Lemak dari energi TOTAL aktual, %Karbo = sisanya — mengikuti
@@ -351,8 +420,8 @@
 
         const totalRow = `<tr>
             <td class="row-label">TOTAL AKTUAL</td>
-            <td colspan="${cols.length}"></td>
             <td></td>
+            <td colspan="${cols.length}"></td>
             <td class="${cls(totalE, targetKalori)}">${fmt1(totalE)}</td>
             <td class="${cls(totalP, targetProtein)}">${fmt1(totalP)} <small>(${persenP}%)</small></td>
             <td class="${cls(totalL, targetLemak)}">${fmt1(totalL)} <small>(${persenL}%)</small></td>
@@ -361,15 +430,24 @@
 
         const targetRow = `<tr>
             <td class="row-label">TARGET</td>
-            <td colspan="${cols.length}"></td>
             <td></td>
+            <td colspan="${cols.length}"></td>
             <td>${fmt1(targetKalori)}</td>
             <td>${fmt1(targetProtein)}</td>
             <td>${fmt1(targetLemak)}</td>
             <td>${fmt1(targetKarbo)}</td>
         </tr>`;
 
+        const templateOptions = `<option value="">-- pilih template (opsional) --</option>` +
+            (NM.templatePorsis || []).map(t => `<option value="${t.id}">${t.nama}${t.kalori_acuan ? ' — ' + t.kalori_acuan + ' kkal' : ''}</option>`).join('');
+
         document.getElementById('step3').innerHTML = `
+            <div class="form-group" style="max-width:360px;">
+                <label>Pakai Template Porsi</label>
+                <select class="form-control" id="f_templatePorsi" onchange="onTemplateChange(this.value)">${templateOptions}</select>
+                <div class="form-hint">Mengisi Total Porsi tiap golongan otomatis dari template, lalu sistem membagi ke waktu makan (bisa dikoreksi manual per sel).</div>
+            </div>
+
             <div class="matrix-wrap">
                 <table class="matrix">
                     <thead>${thead}</thead>
@@ -377,6 +455,7 @@
                     <tfoot>${energiSlotRow}${totalRow}${targetRow}</tfoot>
                 </table>
             </div>
+            <div class="form-hint" style="margin-top:8px;">Isi "Total Porsi" tiap baris golongan dulu (atau pilih template di atas) — sistem otomatis menyarankan pembagian ke tiap waktu makan sesuai persen di Langkah 2. Sel per waktu makan tetap bisa dikoreksi manual.</div>
 
             <div class="wizard-actions">
                 <button type="button" class="btn btn-secondary" onclick="goStep(2)">&larr; Kembali</button>
