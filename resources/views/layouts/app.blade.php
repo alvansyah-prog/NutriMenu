@@ -209,26 +209,42 @@
             </div>
             <nav class="nav-group">
                 <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">📊 Dashboard</a>
-                <a href="{{ route('pasien.index') }}" class="nav-link {{ request()->routeIs('pasien.*') ? 'active' : '' }}">🧑‍🤝‍🧑 Pasien</a>
-                <a href="{{ route('perencanaan.create') }}" class="nav-link {{ request()->routeIs('perencanaan.create') || request()->routeIs('perencanaan.store') ? 'active' : '' }}">📝 Perencanaan Menu</a>
-                <a href="{{ route('riwayat.index') }}" class="nav-link {{ request()->routeIs('riwayat.*') || request()->routeIs('perencanaan.show') ? 'active' : '' }}">🕘 Riwayat</a>
-                <a href="{{ route('food-recall.index') }}" class="nav-link {{ request()->routeIs('food-recall.*') ? 'active' : '' }}">🍽️ Food Recall 24 Jam</a>
+                @if (auth()->user()->hasAccess('pasien'))
+                    <a href="{{ route('pasien.index') }}" class="nav-link {{ request()->routeIs('pasien.*') ? 'active' : '' }}">🧑‍🤝‍🧑 Pasien</a>
+                @endif
+                @if (auth()->user()->hasAccess('perencanaan'))
+                    <a href="{{ route('perencanaan.create') }}" class="nav-link {{ request()->routeIs('perencanaan.create') || request()->routeIs('perencanaan.store') ? 'active' : '' }}">📝 Perencanaan Menu</a>
+                    <a href="{{ route('riwayat.index') }}" class="nav-link {{ request()->routeIs('riwayat.*') || request()->routeIs('perencanaan.show') ? 'active' : '' }}">🕘 Riwayat</a>
+                @endif
+                @if (auth()->user()->hasAccess('food-recall'))
+                    <a href="{{ route('food-recall.index') }}" class="nav-link {{ request()->routeIs('food-recall.*') ? 'active' : '' }}">🍽️ Food Recall 24 Jam</a>
+                @endif
             </nav>
-            <div class="nav-group">
-                <div class="nav-label">Master Data</div>
-                <div class="nav-sub">
-                    <a href="{{ route('master.index', 'golongan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'golongan' ? 'active' : '' }}">Golongan Penukar</a>
-                    <a href="{{ route('master.index', 'bahan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'bahan' ? 'active' : '' }}">Bahan Makanan</a>
-                    <a href="{{ route('master.index', 'waktu-makan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'waktu-makan' ? 'active' : '' }}">Waktu Makan</a>
-                    <a href="{{ route('master.index', 'standar-kalori') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'standar-kalori' ? 'active' : '' }}">Standar Kalori</a>
-                    <a href="{{ route('master.index', 'edukasi') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'edukasi' ? 'active' : '' }}">Edukasi</a>
-                    <a href="{{ route('master.index', 'ide-masakan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'ide-masakan' ? 'active' : '' }}">Ide Masakan</a>
-                    <a href="{{ route('template-porsi.index') }}" class="nav-link {{ request()->routeIs('template-porsi.*') ? 'active' : '' }}">Template Porsi</a>
+            @if (auth()->user()->hasAccess('master-data'))
+                <div class="nav-group">
+                    <div class="nav-label">Master Data</div>
+                    <div class="nav-sub">
+                        <a href="{{ route('master.index', 'golongan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'golongan' ? 'active' : '' }}">Golongan Penukar</a>
+                        <a href="{{ route('master.index', 'bahan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'bahan' ? 'active' : '' }}">Bahan Makanan</a>
+                        <a href="{{ route('master.index', 'waktu-makan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'waktu-makan' ? 'active' : '' }}">Waktu Makan</a>
+                        <a href="{{ route('master.index', 'standar-kalori') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'standar-kalori' ? 'active' : '' }}">Standar Kalori</a>
+                        <a href="{{ route('master.index', 'edukasi') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'edukasi' ? 'active' : '' }}">Edukasi</a>
+                        <a href="{{ route('master.index', 'ide-masakan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'ide-masakan' ? 'active' : '' }}">Ide Masakan</a>
+                        <a href="{{ route('template-porsi.index') }}" class="nav-link {{ request()->routeIs('template-porsi.*') ? 'active' : '' }}">Template Porsi</a>
+                    </div>
                 </div>
-            </div>
-            <div class="nav-group">
-                <a href="{{ route('pengaturan.index') }}" class="nav-link {{ request()->routeIs('pengaturan.*') ? 'active' : '' }}">⚙️ Pengaturan</a>
-            </div>
+            @endif
+            @if (auth()->user()->hasAccess('pengaturan') || auth()->user()->isAdmin())
+                <div class="nav-group">
+                    @if (auth()->user()->hasAccess('pengaturan'))
+                        <a href="{{ route('pengaturan.index') }}" class="nav-link {{ request()->routeIs('pengaturan.*') ? 'active' : '' }}">⚙️ Pengaturan</a>
+                    @endif
+                    @if (auth()->user()->isAdmin())
+                        <a href="{{ route('pengguna.index') }}" class="nav-link {{ request()->routeIs('pengguna.*') ? 'active' : '' }}">👤 Kelola User</a>
+                        <a href="{{ route('role.index') }}" class="nav-link {{ request()->routeIs('role.*') ? 'active' : '' }}">🔑 Kelola Role</a>
+                    @endif
+                </div>
+            @endif
         </aside>
 
         <div class="main">
@@ -236,6 +252,7 @@
                 <h1>@yield('title', 'NutriMenu')</h1>
                 <div class="user-box">
                     <span>{{ auth()->user()->name ?? auth()->user()->email }}</span>
+                    <a href="{{ route('akun.edit') }}" style="font-size:13.5px;color:var(--hijau-dark);">Akun Saya</a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button class="btn-logout" type="submit">Keluar</button>

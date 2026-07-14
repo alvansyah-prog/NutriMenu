@@ -28,7 +28,7 @@
         .subtitle { text-align: center; font-size: 13px; color: #6b7a75; margin-bottom: 24px; }
         .form-group { margin-bottom: 16px; }
         label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #223a30; }
-        input[type="email"], input[type="password"] {
+        input[type="text"], input[type="password"] {
             width: 100%;
             padding: 10px 12px;
             border: 1px solid #dfe7e3;
@@ -67,8 +67,8 @@
         <form method="POST" action="{{ route('login.attempt') }}">
             @csrf
             <div class="form-group">
-                <label for="email">Email</label>
-                <input type="email" id="email" name="email" value="{{ old('email') }}" required autofocus>
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" value="{{ old('username') }}" required autofocus autocapitalize="off" autocorrect="off">
             </div>
             <div class="form-group">
                 <label for="password">Kata Sandi</label>

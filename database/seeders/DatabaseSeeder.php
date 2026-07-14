@@ -8,6 +8,7 @@ use App\Models\Golongan;
 use App\Models\IdeMasakan;
 use App\Models\LokasiPraktik;
 use App\Models\Pengaturan;
+use App\Models\Role;
 use App\Models\StandarKalori;
 use App\Models\User;
 use App\Models\WaktuMakan;
@@ -35,7 +36,10 @@ class DatabaseSeeder extends Seeder
             ['email' => 'admin@nutrimenu.test'],
             [
                 'name' => 'Admin NutriMenu',
+                'username' => 'admin',
                 'password' => Hash::make('nutrimenu123'),
+                'role_id' => Role::where('nama', 'Admin')->value('id'),
+                'aktif' => true,
             ]
         );
     }
