@@ -94,6 +94,10 @@ class LoginController extends Controller
             Auth::loginUsingId($switchRequest->user_id);
             $request->session()->regenerate();
 
+            // Tandai sesi ini sebagai "pemenang" supaya polling check()-nya sendiri
+            // nanti tidak ikut menganggap baris approved ini sebagai perintah logout untuk dirinya.
+            $switchRequest->update(['winner_session_id' => $request->session()->getId()]);
+
             return response()->json(['status' => 'approved', 'redirect' => route('dashboard')]);
         }
 

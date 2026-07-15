@@ -505,7 +505,7 @@
             if (!res.ok) {
                 if (res.status === 401 || res.status === 419) {
                     alert('Sesi login sudah habis. Anda akan diarahkan ke halaman login — catat dulu data di form ini kalau perlu, karena akan hilang.');
-                    window.location = '/login';
+                    window.location = @json(route('login'));
                     return;
                 }
                 if (res.status === 403) {

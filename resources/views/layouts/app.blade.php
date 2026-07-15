@@ -300,6 +300,12 @@
 
     <script>
         (function () {
+            // Dibuat lewat route()/url() di server (bukan di-hardcode "/...") supaya tetap
+            // benar walau aplikasi diakses dari subfolder (mis. /nutrimenu/public) atau tunnel.
+            const CHECK_URL = @json(route('session-switch.check'));
+            const RESPOND_BASE_URL = @json(url('/session-switch'));
+            const LOGIN_URL = @json(route('login'));
+
             let shownRequestId = null;
             let currentRequestId = null;
             let pollHandle = null;
@@ -317,7 +323,7 @@
 
             window.respondSessionSwitch = function (approve) {
                 hideModal();
-                fetch(`/session-switch/${currentRequestId}/respond`, {
+                fetch(`${RESPOND_BASE_URL}/${currentRequestId}/respond`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -330,18 +336,18 @@
                 .then(data => {
                     if (data.status === 'approved') {
                         alert('Sesi Anda dipindahkan ke perangkat lain.');
-                        window.location = '/login';
+                        window.location = LOGIN_URL;
                     }
                 })
                 .catch(() => {});
             };
 
             function poll() {
-                fetch('/session-switch/check', { headers: { 'Accept': 'application/json' } })
+                fetch(CHECK_URL, { headers: { 'Accept': 'application/json' } })
                     .then(res => {
-                        if (res.status === 401) {
-                            // Sesi di tab ini sudah tidak valid (mis. habis, atau server baru
-                            // saja ganti driver sesi) — hentikan polling, jangan diam saja.
+                        if (!res.ok) {
+                            // 401 (sesi habis/driver sesi baru diganti) atau 404 (url salah,
+                            // mis. base path berubah) — hentikan polling, jangan diam saja.
                             clearInterval(pollHandle);
                             return null;
                         }
@@ -353,7 +359,7 @@
                             showModal(data.request_id);
                         } else if (data.action === 'logged_out') {
                             alert('Sesi Anda dipindahkan ke perangkat lain.');
-                            window.location = '/login';
+                            window.location = LOGIN_URL;
                         }
                     })
                     .catch(() => {});

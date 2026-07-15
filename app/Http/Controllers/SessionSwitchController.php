@@ -36,6 +36,14 @@ class SessionSwitchController extends Controller
         }
 
         if ($switchRequest->status === 'approved') {
+            // Baris approved yang sama juga akan terlihat oleh sesi baru (pemenang) yang
+            // ikut polling check() ini setelah login. Kalau session id sekarang cocok dengan
+            // winner_session_id, berarti ini sesi pemenang itu sendiri — jangan logout.
+            if ($switchRequest->winner_session_id !== null
+                && $switchRequest->winner_session_id === $request->session()->getId()) {
+                return response()->json(['action' => 'none']);
+            }
+
             $this->logoutSesiIni($request);
 
             return response()->json(['action' => 'logged_out']);
