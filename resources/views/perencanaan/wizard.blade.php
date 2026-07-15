@@ -464,6 +464,39 @@
         `;
     }
 
+    /* ---------- AUTOSAVE DRAFT (localStorage) ---------- */
+    // Supaya kalau sesi ketendang (login dari device lain) di tengah pengisian,
+    // isian yang belum sempat disimpan ke server tidak hilang total.
+    const DRAFT_KEY = 'nutrimenu_draft_perencanaan';
+
+    function saveDraftToStorage() {
+        if (state.step === 1 && document.getElementById('f_kalori')) saveStep1();
+        try {
+            localStorage.setItem(DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), state }));
+        } catch (e) {}
+    }
+
+    function clearDraft() {
+        try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    }
+
+    function tryRestoreDraft() {
+        let raw;
+        try { raw = localStorage.getItem(DRAFT_KEY); } catch (e) { raw = null; }
+        if (!raw) return;
+
+        let parsed;
+        try { parsed = JSON.parse(raw); } catch (e) { clearDraft(); return; }
+        if (!parsed || !parsed.state) { clearDraft(); return; }
+
+        const savedAt = parsed.savedAt ? new Date(parsed.savedAt).toLocaleString('id-ID') : 'sebelumnya';
+        if (confirm(`Ditemukan draft Perencanaan yang belum tersimpan (dari ${savedAt}). Lanjutkan draft ini?`)) {
+            Object.assign(state, parsed.state);
+        } else {
+            clearDraft();
+        }
+    }
+
     function submitPerencanaan() {
         if (!state.pasien_id) { alert('Pilih pasien terlebih dahulu.'); return; }
 
@@ -518,11 +551,14 @@
                 alert(msg);
                 return;
             }
+            clearDraft();
             window.location = data.redirect;
         })
         .catch(() => alert('Terjadi kesalahan jaringan. Coba lagi.'));
     }
 
-    goStep(1);
+    tryRestoreDraft();
+    goStep(state.step);
+    setInterval(saveDraftToStorage, 5000);
 </script>
 @endpush

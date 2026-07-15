@@ -252,6 +252,58 @@
         document.getElementById(id).addEventListener('input', renderItems);
     });
 
+    /* ---------- AUTOSAVE DRAFT (localStorage) ---------- */
+    // Supaya kalau sesi ketendang (login dari device lain) di tengah pengisian,
+    // isian yang belum sempat disimpan ke server tidak hilang total.
+    const DRAFT_KEY = 'nutrimenu_draft_food_recall';
+
+    function syncFormIntoState() {
+        state.pasien_id = document.getElementById('f_pasien').value ? parseInt(document.getElementById('f_pasien').value, 10) : null;
+        state.tanggal = document.getElementById('f_tanggal').value;
+        state.kalori_target = document.getElementById('f_kalori_target').value;
+        state.protein_target = document.getElementById('f_protein_target').value;
+        state.lemak_target = document.getElementById('f_lemak_target').value;
+        state.karbo_target = document.getElementById('f_karbo_target').value;
+        state.catatan = document.getElementById('f_catatan').value;
+    }
+
+    function saveDraftToStorage() {
+        syncFormIntoState();
+        try {
+            localStorage.setItem(DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), state }));
+        } catch (e) {}
+    }
+
+    function clearDraft() {
+        try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    }
+
+    function tryRestoreDraft() {
+        let raw;
+        try { raw = localStorage.getItem(DRAFT_KEY); } catch (e) { raw = null; }
+        if (!raw) return;
+
+        let parsed;
+        try { parsed = JSON.parse(raw); } catch (e) { clearDraft(); return; }
+        if (!parsed || !parsed.state) { clearDraft(); return; }
+
+        const savedAt = parsed.savedAt ? new Date(parsed.savedAt).toLocaleString('id-ID') : 'sebelumnya';
+        if (!confirm(`Ditemukan draft Food Recall yang belum tersimpan (dari ${savedAt}). Lanjutkan draft ini?`)) {
+            clearDraft();
+            return;
+        }
+
+        Object.assign(state, parsed.state);
+        document.getElementById('f_pasien').value = state.pasien_id ?? '';
+        renderPerencanaanSelect();
+        document.getElementById('f_tanggal').value = state.tanggal ?? NM.today;
+        document.getElementById('f_kalori_target').value = state.kalori_target ?? '';
+        document.getElementById('f_protein_target').value = state.protein_target ?? '';
+        document.getElementById('f_lemak_target').value = state.lemak_target ?? '';
+        document.getElementById('f_karbo_target').value = state.karbo_target ?? '';
+        document.getElementById('f_catatan').value = state.catatan ?? '';
+    }
+
     function submitFoodRecall() {
         const pasienId = document.getElementById('f_pasien').value;
         if (!pasienId) { alert('Pilih pasien terlebih dahulu.'); return; }
@@ -302,6 +354,7 @@
                 alert(msg);
                 return;
             }
+            clearDraft();
             window.location = data.redirect;
         })
         .catch(() => alert('Terjadi kesalahan jaringan. Coba lagi.'));
@@ -310,6 +363,8 @@
     document.getElementById('f_tanggal').value = NM.today;
     renderPasienSelect();
     renderPerencanaanSelect();
+    tryRestoreDraft();
     renderItems();
+    setInterval(saveDraftToStorage, 5000);
 </script>
 @endpush

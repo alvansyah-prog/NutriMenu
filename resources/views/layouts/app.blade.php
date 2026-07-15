@@ -282,91 +282,9 @@
         </div>
     </div>
 
-    <div class="modal-overlay" id="sessionSwitchModal">
-        <div class="modal-box">
-            <h2>Permintaan Login dari Perangkat Lain</h2>
-            <p style="font-size:14px;color:var(--text);">Seseorang mencoba login ke akun ini dari perangkat/browser lain. Izinkan mereka masuk? Sesi Anda di sini akan otomatis keluar kalau diizinkan.</p>
-            <div class="modal-actions">
-                <button type="button" class="btn btn-secondary" onclick="respondSessionSwitch(false)">Tidak, Tetap di Sini</button>
-                <button type="button" class="btn" onclick="respondSessionSwitch(true)">Ya, Izinkan Pindah</button>
-            </div>
-        </div>
-    </div>
-
     <script>
         window.CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
     </script>
     @stack('scripts')
-
-    <script>
-        (function () {
-            // Dibuat lewat route()/url() di server (bukan di-hardcode "/...") supaya tetap
-            // benar walau aplikasi diakses dari subfolder (mis. /nutrimenu/public) atau tunnel.
-            const CHECK_URL = @json(route('session-switch.check'));
-            const RESPOND_BASE_URL = @json(url('/session-switch'));
-            const LOGIN_URL = @json(route('login'));
-
-            let shownRequestId = null;
-            let currentRequestId = null;
-            let pollHandle = null;
-
-            function showModal(requestId) {
-                if (shownRequestId === requestId) return;
-                shownRequestId = requestId;
-                currentRequestId = requestId;
-                document.getElementById('sessionSwitchModal').classList.add('show');
-            }
-
-            function hideModal() {
-                document.getElementById('sessionSwitchModal').classList.remove('show');
-            }
-
-            window.respondSessionSwitch = function (approve) {
-                hideModal();
-                fetch(`${RESPOND_BASE_URL}/${currentRequestId}/respond`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': window.CSRF_TOKEN,
-                    },
-                    body: JSON.stringify({ approve }),
-                })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.status === 'approved') {
-                        alert('Sesi Anda dipindahkan ke perangkat lain.');
-                        window.location = LOGIN_URL;
-                    }
-                })
-                .catch(() => {});
-            };
-
-            function poll() {
-                fetch(CHECK_URL, { headers: { 'Accept': 'application/json' } })
-                    .then(res => {
-                        if (!res.ok) {
-                            // 401 (sesi habis/driver sesi baru diganti) atau 404 (url salah,
-                            // mis. base path berubah) — hentikan polling, jangan diam saja.
-                            clearInterval(pollHandle);
-                            return null;
-                        }
-                        return res.json();
-                    })
-                    .then(data => {
-                        if (!data) return;
-                        if (data.action === 'confirm') {
-                            showModal(data.request_id);
-                        } else if (data.action === 'logged_out') {
-                            alert('Sesi Anda dipindahkan ke perangkat lain.');
-                            window.location = LOGIN_URL;
-                        }
-                    })
-                    .catch(() => {});
-            }
-
-            pollHandle = setInterval(poll, 5000);
-        })();
-    </script>
 </body>
 </html>

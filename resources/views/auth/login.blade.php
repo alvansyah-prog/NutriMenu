@@ -52,22 +52,10 @@
         .btn-submit:hover { background: #155c3b; }
         .error-box { background: #fdecea; color: #c0392b; border: 1px solid #f3c6c1; padding: 10px 14px; border-radius: 7px; font-size: 13px; margin-bottom: 16px; }
         .remember-row { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 13.5px; color: #223a30; }
-
-        .waiting-spinner {
-            width: 36px; height: 36px;
-            border: 4px solid #e8f4ee;
-            border-top-color: #1e7a4f;
-            border-radius: 50%;
-            margin: 10px auto 18px;
-            animation: spin 0.9s linear infinite;
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        .waiting-text { text-align: center; font-size: 14px; color: #223a30; margin: 0 0 6px; }
-        .waiting-hint { text-align: center; font-size: 12.5px; color: #6b7a75; margin: 0; }
     </style>
 </head>
 <body>
-    <div class="login-card" id="loginCard" style="{{ session('pendingSwitch') ? 'display:none;' : '' }}">
+    <div class="login-card" id="loginCard">
         <div class="logo">🥗</div>
         <div class="brand">NutriMenu</div>
         <div class="subtitle">Perencanaan Menu Gizi Pasien</div>
@@ -93,43 +81,5 @@
             <button type="submit" class="btn-submit">Masuk</button>
         </form>
     </div>
-
-    <div class="login-card" id="waitingCard" style="{{ session('pendingSwitch') ? '' : 'display:none;' }}">
-        <div class="logo">🥗</div>
-        <div class="brand">NutriMenu</div>
-        <div class="waiting-spinner"></div>
-        <p class="waiting-text">Menunggu konfirmasi dari perangkat lain yang sedang aktif...</p>
-        <p class="waiting-hint">Otomatis lanjut dalam maksimal 30 detik kalau tidak direspons.</p>
-    </div>
-
-    @if (session('pendingSwitch'))
-        <script>
-            (function () {
-                const statusUrl = @json(session('pendingSwitch')['statusUrl']);
-
-                function poll() {
-                    fetch(statusUrl, { headers: { 'Accept': 'application/json' } })
-                        .then(res => res.json())
-                        .then(data => {
-                            if (data.status === 'approved') {
-                                window.location = data.redirect;
-                            } else if (data.status === 'denied') {
-                                document.getElementById('waitingCard').innerHTML = `
-                                    <div class="logo">🥗</div>
-                                    <div class="brand">NutriMenu</div>
-                                    <div class="error-box">Login ditolak dari perangkat lain. Coba lagi.</div>
-                                    <button class="btn-submit" onclick="location.href='{{ route('login') }}'">Coba Lagi</button>
-                                `;
-                            } else {
-                                setTimeout(poll, 5000);
-                            }
-                        })
-                        .catch(() => setTimeout(poll, 5000));
-                }
-
-                poll();
-            })();
-        </script>
-    @endif
 </body>
 </html>

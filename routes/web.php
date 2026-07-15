@@ -9,7 +9,6 @@ use App\Http\Controllers\PasienController;
 use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\PerencanaanController;
 use App\Http\Controllers\RoleController;
-use App\Http\Controllers\SessionSwitchController;
 use App\Http\Controllers\TemplatePorsiController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -23,17 +22,10 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store'])->name('login.attempt');
 });
 
-// Diamankan lewat token acak (bukan session/auth) — dipoll PC yang belum
-// punya sesi sambil menunggu konfirmasi pindah sesi dari PC lain.
-Route::get('/login/switch/{token}/status', [LoginController::class, 'switchStatus'])->name('login.switch.status');
-
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-
-    Route::get('/session-switch/check', [SessionSwitchController::class, 'check'])->name('session-switch.check');
-    Route::post('/session-switch/{switchRequest}/respond', [SessionSwitchController::class, 'respond'])->name('session-switch.respond');
 
     Route::get('/akun-saya', [AccountController::class, 'edit'])->name('akun.edit');
     Route::patch('/akun-saya', [AccountController::class, 'update'])->name('akun.update');
