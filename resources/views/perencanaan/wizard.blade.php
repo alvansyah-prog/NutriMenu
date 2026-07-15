@@ -499,9 +499,22 @@
             body: JSON.stringify(payload),
         })
         .then(async res => {
-            const data = await res.json();
+            let data = null;
+            try { data = await res.json(); } catch (e) { data = null; }
+
             if (!res.ok) {
-                const msg = data.errors ? Object.values(data.errors).flat().join('\n') : 'Gagal menyimpan perencanaan.';
+                if (res.status === 401 || res.status === 419) {
+                    alert('Sesi login sudah habis. Anda akan diarahkan ke halaman login — catat dulu data di form ini kalau perlu, karena akan hilang.');
+                    window.location = '/login';
+                    return;
+                }
+                if (res.status === 403) {
+                    alert('Akun Anda tidak punya akses untuk menyimpan Perencanaan Menu. Hubungi admin.');
+                    return;
+                }
+                const msg = data?.errors
+                    ? Object.values(data.errors).flat().join('\n')
+                    : (data?.message || `Gagal menyimpan perencanaan (kode ${res.status}).`);
                 alert(msg);
                 return;
             }

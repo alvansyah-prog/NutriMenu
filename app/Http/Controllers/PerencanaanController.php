@@ -105,6 +105,8 @@ class PerencanaanController extends Controller
 
         $perencanaan = Perencanaan::create($data);
 
+        $request->session()->flash('success', 'Perencanaan berhasil disimpan.');
+
         return response()->json([
             'redirect' => route('perencanaan.show', $perencanaan),
         ]);

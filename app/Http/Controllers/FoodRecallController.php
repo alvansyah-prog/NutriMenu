@@ -44,7 +44,15 @@ class FoodRecallController extends Controller
 
         $perencanaans = Perencanaan::query()->orderByDesc('tanggal')->get(
             ['id', 'pasien_id', 'tanggal', 'kalori', 'protein', 'lemak', 'karbo']
-        );
+        )->map(fn (Perencanaan $p) => [
+            'id' => $p->id,
+            'pasien_id' => $p->pasien_id,
+            'tanggal' => $p->tanggal->format('d M Y'),
+            'kalori' => $p->kalori,
+            'protein' => $p->protein,
+            'lemak' => $p->lemak,
+            'karbo' => $p->karbo,
+        ]);
 
         $bootstrap = [
             'pasiens' => $pasiens,
@@ -92,6 +100,8 @@ class FoodRecallController extends Controller
                 'urutan' => $index,
             ]);
         }
+
+        $request->session()->flash('success', 'Food Recall berhasil disimpan.');
 
         return response()->json([
             'redirect' => route('food-recall.show', $foodRecall),
