@@ -82,6 +82,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/pengaturan/lokasi', [PengaturanController::class, 'storeLokasi'])->name('pengaturan.lokasi.store');
         Route::patch('/pengaturan/lokasi/{lokasi}', [PengaturanController::class, 'updateLokasi'])->name('pengaturan.lokasi.update');
         Route::delete('/pengaturan/lokasi/{lokasi}', [PengaturanController::class, 'destroyLokasi'])->name('pengaturan.lokasi.destroy');
+        Route::post('/pengaturan/bmi-kategori', [PengaturanController::class, 'storeBmiKategori'])->name('pengaturan.bmi-kategori.store');
+        Route::patch('/pengaturan/bmi-kategori/{bmiKategori}', [PengaturanController::class, 'updateBmiKategori'])->name('pengaturan.bmi-kategori.update');
+        Route::delete('/pengaturan/bmi-kategori/{bmiKategori}', [PengaturanController::class, 'destroyBmiKategori'])->name('pengaturan.bmi-kategori.destroy');
     });
 
     // Khusus Admin bawaan — tidak bisa diberikan ke role custom apa pun.

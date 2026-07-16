@@ -53,7 +53,8 @@ class DatabaseSeeder extends Seeder
             ['nama' => 'Gol II — Lauk Hewani', 'sub' => 'Tinggi Lemak', 'label_output' => 'Lauk hewani', 'energi' => 150, 'protein' => 7, 'lemak' => 13, 'karbo' => 0],
             ['nama' => 'Gol III — Lauk Nabati', 'sub' => null, 'label_output' => 'Lauk nabati', 'energi' => 75, 'protein' => 5, 'lemak' => 3, 'karbo' => 7],
             ['nama' => 'Gol IV — Sayur (B)', 'sub' => null, 'label_output' => 'Sayur', 'energi' => 25, 'protein' => 1, 'lemak' => 0, 'karbo' => 5],
-            ['nama' => 'Gol V — Buah & Gula', 'sub' => null, 'label_output' => 'Buah', 'energi' => 50, 'protein' => 0, 'lemak' => 0, 'karbo' => 12],
+            ['nama' => 'Gol V — Buah', 'sub' => null, 'label_output' => 'Buah', 'energi' => 50, 'protein' => 0, 'lemak' => 0, 'karbo' => 12],
+            ['nama' => 'Gol V — Gula', 'sub' => null, 'label_output' => 'Gula', 'energi' => 50, 'protein' => 0, 'lemak' => 0, 'karbo' => 12],
             ['nama' => 'Gol VI — Susu', 'sub' => 'Rendah Lemak', 'label_output' => 'Susu', 'energi' => 75, 'protein' => 7, 'lemak' => 0, 'karbo' => 10],
             ['nama' => 'Gol VI — Susu', 'sub' => 'Lemak Sedang', 'label_output' => 'Susu', 'energi' => 125, 'protein' => 7, 'lemak' => 6, 'karbo' => 10],
             ['nama' => 'Gol VI — Susu', 'sub' => 'Tinggi Lemak', 'label_output' => 'Susu', 'energi' => 150, 'protein' => 7, 'lemak' => 10, 'karbo' => 10],
@@ -61,7 +62,7 @@ class DatabaseSeeder extends Seeder
             ['nama' => 'Gol VIII — Tanpa Kalori', 'sub' => null, 'label_output' => 'Lainnya', 'energi' => 0, 'protein' => 0, 'lemak' => 0, 'karbo' => 0],
         ];
 
-        $keys = ['I', 'IIa', 'IIb', 'IIc', 'III', 'IV', 'V', 'VIa', 'VIb', 'VIc', 'VII', 'VIII'];
+        $keys = ['I', 'IIa', 'IIb', 'IIc', 'III', 'IV', 'Va', 'Vb', 'VIa', 'VIb', 'VIc', 'VII', 'VIII'];
         $models = [];
 
         foreach ($rows as $i => $row) {
@@ -145,15 +146,17 @@ class DatabaseSeeder extends Seeder
             ['golongan' => 'IV', 'nama' => 'Kol', 'gram' => 100, 'urt_jumlah' => 1, 'urt_satuan' => 'gelas', 'waktu_ids' => null],
             ['golongan' => 'IV', 'nama' => 'Kangkung', 'gram' => 100, 'urt_jumlah' => 1, 'urt_satuan' => 'gelas', 'waktu_ids' => null],
 
-            // Gol V
-            ['golongan' => 'V', 'nama' => 'Jeruk manis', 'gram' => 110, 'urt_jumlah' => 1, 'urt_satuan' => 'buah sedang', 'waktu_ids' => null],
-            ['golongan' => 'V', 'nama' => 'Jambu biji', 'gram' => 100, 'urt_jumlah' => 0.5, 'urt_satuan' => 'buah besar', 'waktu_ids' => null],
-            ['golongan' => 'V', 'nama' => 'Semangka', 'gram' => 180, 'urt_jumlah' => 1, 'urt_satuan' => 'potong sedang', 'waktu_ids' => null],
-            ['golongan' => 'V', 'nama' => 'Strawberry', 'gram' => 215, 'urt_jumlah' => 2, 'urt_satuan' => 'buah besar', 'waktu_ids' => null],
-            ['golongan' => 'V', 'nama' => 'Apel', 'gram' => 85, 'urt_jumlah' => 0.5, 'urt_satuan' => 'buah sedang', 'waktu_ids' => null],
-            ['golongan' => 'V', 'nama' => 'Madu', 'gram' => 15, 'urt_jumlah' => 0.5, 'urt_satuan' => 'sendok makan', 'waktu_ids' => null],
-            ['golongan' => 'V', 'nama' => 'Gula pasir', 'gram' => 13, 'urt_jumlah' => 1, 'urt_satuan' => 'sendok makan', 'waktu_ids' => null],
-            ['golongan' => 'V', 'nama' => 'Selai', 'gram' => 15, 'urt_jumlah' => 0.5, 'urt_satuan' => 'sendok makan', 'waktu_ids' => null],
+            // Gol V — Buah
+            ['golongan' => 'Va', 'nama' => 'Jeruk manis', 'gram' => 110, 'urt_jumlah' => 1, 'urt_satuan' => 'buah sedang', 'waktu_ids' => null],
+            ['golongan' => 'Va', 'nama' => 'Jambu biji', 'gram' => 100, 'urt_jumlah' => 0.5, 'urt_satuan' => 'buah besar', 'waktu_ids' => null],
+            ['golongan' => 'Va', 'nama' => 'Semangka', 'gram' => 180, 'urt_jumlah' => 1, 'urt_satuan' => 'potong sedang', 'waktu_ids' => null],
+            ['golongan' => 'Va', 'nama' => 'Strawberry', 'gram' => 215, 'urt_jumlah' => 2, 'urt_satuan' => 'buah besar', 'waktu_ids' => null],
+            ['golongan' => 'Va', 'nama' => 'Apel', 'gram' => 85, 'urt_jumlah' => 0.5, 'urt_satuan' => 'buah sedang', 'waktu_ids' => null],
+
+            // Gol V — Gula
+            ['golongan' => 'Vb', 'nama' => 'Madu', 'gram' => 15, 'urt_jumlah' => 0.5, 'urt_satuan' => 'sendok makan', 'waktu_ids' => null],
+            ['golongan' => 'Vb', 'nama' => 'Gula pasir', 'gram' => 13, 'urt_jumlah' => 1, 'urt_satuan' => 'sendok makan', 'waktu_ids' => null],
+            ['golongan' => 'Vb', 'nama' => 'Selai', 'gram' => 15, 'urt_jumlah' => 0.5, 'urt_satuan' => 'sendok makan', 'waktu_ids' => null],
 
             // Gol VI
             ['golongan' => 'VIb', 'nama' => 'Susu sapi', 'gram' => 200, 'urt_jumlah' => 1, 'urt_satuan' => 'gelas', 'waktu_ids' => null],

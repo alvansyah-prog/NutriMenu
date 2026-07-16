@@ -104,9 +104,26 @@
     });
 
     /* ---------- STEP 1 ---------- */
+    function lemakGramKePersen(lemakGram, kalori) {
+        kalori = num(kalori);
+        return kalori ? (num(lemakGram) * 9 / kalori * 100) : 0;
+    }
+
+    function updateLemakKarboPreview() {
+        const kalori = num(document.getElementById('f_kalori').value);
+        const protein = num(document.getElementById('f_protein').value);
+        const persen = num(document.getElementById('f_lemak_persen').value);
+        const lemakGram = kalori * persen / 100 / 9;
+        const karboGram = (kalori - protein * 4 - lemakGram * 9) / 4;
+
+        document.getElementById('f_lemak_gram_hint').textContent = kalori ? `≈ ${fmt1(lemakGram)} g lemak` : '';
+        document.getElementById('f_karbo_display').value = kalori ? `${fmt1(karboGram)} g` : '';
+    }
+
     function renderStep1() {
         const pasienOptions = NM.pasiens.map(p => `<option value="${p.id}" ${p.id === state.pasien_id ? 'selected' : ''}>${p.nama} (${p.usia} th, ${p.jenis_kelamin})</option>`).join('');
         const standarOptions = `<option value="">-- pilih standar (opsional) --</option>` + NM.standarKaloris.map(s => `<option value="${s.id}">${s.nama} — ${s.kalori} kkal</option>`).join('');
+        const lemakPersenAwal = state.lemak ? fmt1(lemakGramKePersen(state.lemak, state.kalori)) : '';
 
         document.getElementById('step1').innerHTML = `
             <div class="form-group">
@@ -123,19 +140,20 @@
             <div class="form-row">
                 <div class="form-group">
                     <label>Kalori (kkal)</label>
-                    <input type="number" step="1" class="form-control" id="f_kalori" value="${state.kalori}">
+                    <input type="number" step="1" class="form-control" id="f_kalori" value="${state.kalori}" oninput="updateLemakKarboPreview()">
                 </div>
                 <div class="form-group">
                     <label>Protein (g)</label>
-                    <input type="number" step="0.1" class="form-control" id="f_protein" value="${state.protein}">
+                    <input type="number" step="0.1" class="form-control" id="f_protein" value="${state.protein}" oninput="updateLemakKarboPreview()">
                 </div>
                 <div class="form-group">
-                    <label>Lemak (g)</label>
-                    <input type="number" step="0.1" class="form-control" id="f_lemak" value="${state.lemak}">
+                    <label>Lemak (% energi)</label>
+                    <input type="number" step="0.1" class="form-control" id="f_lemak_persen" value="${lemakPersenAwal}" oninput="updateLemakKarboPreview()">
+                    <div class="form-hint" id="f_lemak_gram_hint"></div>
                 </div>
                 <div class="form-group">
-                    <label>Karbohidrat (g)</label>
-                    <input type="number" step="0.1" class="form-control" id="f_karbo" value="${state.karbo}">
+                    <label>Karbohidrat (otomatis, sisa energi)</label>
+                    <input type="text" class="form-control" id="f_karbo_display" readonly>
                 </div>
             </div>
 
@@ -162,12 +180,13 @@
             if (s) {
                 document.getElementById('f_kalori').value = s.kalori;
                 document.getElementById('f_protein').value = s.protein;
-                document.getElementById('f_lemak').value = s.lemak;
-                document.getElementById('f_karbo').value = s.karbo;
+                document.getElementById('f_lemak_persen').value = fmt1(lemakGramKePersen(s.lemak, s.kalori));
+                updateLemakKarboPreview();
             }
         });
 
         renderPasienInfo();
+        updateLemakKarboPreview();
     }
 
     function renderPasienInfo() {
@@ -186,8 +205,13 @@
         state.pasien_id = parseInt(document.getElementById('f_pasien').value, 10) || null;
         state.kalori = document.getElementById('f_kalori').value;
         state.protein = document.getElementById('f_protein').value;
-        state.lemak = document.getElementById('f_lemak').value;
-        state.karbo = document.getElementById('f_karbo').value;
+
+        const kalori = num(state.kalori), protein = num(state.protein), persen = num(document.getElementById('f_lemak_persen').value);
+        const lemakGram = kalori * persen / 100 / 9;
+        const karboGram = (kalori - protein * 4 - lemakGram * 9) / 4;
+        state.lemak = kalori ? lemakGram.toFixed(1) : '';
+        state.karbo = kalori ? karboGram.toFixed(1) : '';
+
         state.cairan = document.getElementById('f_cairan').value;
         state.tanggal = document.getElementById('f_tanggal').value;
     }

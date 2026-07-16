@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BmiKategori;
 use App\Models\Pasien;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,8 +13,9 @@ class PasienController extends Controller
     public function index(): View
     {
         $pasiens = Pasien::query()->latest()->get();
+        $bmiKategoris = BmiKategori::urutTerurut();
 
-        return view('pasien.index', compact('pasiens'));
+        return view('pasien.index', compact('pasiens', 'bmiKategoris'));
     }
 
     public function store(Request $request): RedirectResponse

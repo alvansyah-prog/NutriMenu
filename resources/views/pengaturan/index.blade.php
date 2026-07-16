@@ -25,6 +25,40 @@
 
     <div class="card">
         <div class="toolbar">
+            <div class="card-title" style="margin:0;">Kategori BMI</div>
+            <button class="btn" onclick="openBmiModal()">+ Tambah Kategori</button>
+        </div>
+        <p class="form-hint">Urutkan dari BMI terendah. Isi "Batas Atas" dengan nilai BMI di bawahnya untuk kategori tersebut; kosongkan pada kategori tertinggi (berlaku untuk BMI di atas semua batas lain).</p>
+
+        @if ($bmiKategoris->isEmpty())
+            <div class="empty-state">Belum ada kategori BMI.</div>
+        @else
+            <table class="tbl">
+                <thead>
+                    <tr><th>Berlaku Untuk</th><th>Label</th><th style="width:140px;">Aksi</th></tr>
+                </thead>
+                <tbody>
+                    @foreach ($bmiKategoris as $kategori)
+                        <tr>
+                            <td>{{ $kategori->batas_atas !== null ? '< '.rtrim(rtrim(number_format($kategori->batas_atas, 1), '0'), '.') : 'dan seterusnya' }}</td>
+                            <td>{{ $kategori->label }}</td>
+                            <td>
+                                <button class="btn btn-outline btn-sm" onclick="openBmiModal({{ \Illuminate\Support\Js::from($kategori) }})">Ubah</button>
+                                <form method="POST" action="{{ route('pengaturan.bmi-kategori.destroy', $kategori) }}" style="display:inline;" onsubmit="return confirm('Hapus kategori BMI ini?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </div>
+
+    <div class="card">
+        <div class="toolbar">
             <div class="card-title" style="margin:0;">Lokasi Praktik</div>
             <button class="btn" onclick="openLokasiModal()">+ Tambah Lokasi</button>
         </div>
@@ -91,6 +125,61 @@
             </form>
         </div>
     </div>
+
+    <div class="modal-overlay" id="bmiModal">
+        <div class="modal-box">
+            <h2 id="bmiModalTitle">Tambah Kategori BMI</h2>
+            <form method="POST" id="bmiForm" action="{{ route('pengaturan.bmi-kategori.store') }}">
+                @csrf
+                <input type="hidden" name="_method" id="bmiMethod" value="POST">
+
+                <div class="form-group">
+                    <label>Batas Atas BMI (kosongkan untuk kategori tertinggi)</label>
+                    <input type="number" step="0.1" min="0" class="form-control" name="batas_atas" id="b_batas_atas" placeholder="mis. 23">
+                </div>
+                <div class="form-group">
+                    <label>Label Kategori</label>
+                    <input type="text" class="form-control" name="label" id="b_label" placeholder="mis. Normal" required>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeBmiModal()">Batal</button>
+                    <button type="submit" class="btn">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const BMI_STORE_URL = @json(route('pengaturan.bmi-kategori.store'));
+
+        function openBmiModal(item) {
+            const form = document.getElementById('bmiForm');
+            form.reset();
+
+            if (item && item.id) {
+                document.getElementById('bmiModalTitle').textContent = 'Ubah Kategori BMI';
+                form.action = '{{ url('pengaturan/bmi-kategori') }}/' + item.id;
+                document.getElementById('bmiMethod').value = 'PATCH';
+                document.getElementById('b_batas_atas').value = item.batas_atas ?? '';
+                document.getElementById('b_label').value = item.label ?? '';
+            } else {
+                document.getElementById('bmiModalTitle').textContent = 'Tambah Kategori BMI';
+                form.action = BMI_STORE_URL;
+                document.getElementById('bmiMethod').value = 'POST';
+            }
+
+            document.getElementById('bmiModal').classList.add('show');
+        }
+
+        function closeBmiModal() {
+            document.getElementById('bmiModal').classList.remove('show');
+        }
+
+        document.getElementById('bmiModal').addEventListener('click', function (e) {
+            if (e.target === this) closeBmiModal();
+        });
+    </script>
 
     <script>
         const LOKASI_STORE_URL = @json(route('pengaturan.lokasi.store'));

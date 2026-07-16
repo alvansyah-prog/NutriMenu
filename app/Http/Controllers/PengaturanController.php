@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BmiKategori;
 use App\Models\LokasiPraktik;
 use App\Models\Pengaturan;
 use Illuminate\Http\RedirectResponse;
@@ -19,8 +20,9 @@ class PengaturanController extends Controller
         ];
 
         $lokasiPraktiks = LokasiPraktik::query()->orderBy('urutan')->get();
+        $bmiKategoris = BmiKategori::urutTerurut();
 
-        return view('pengaturan.index', compact('pengaturan', 'lokasiPraktiks'));
+        return view('pengaturan.index', compact('pengaturan', 'lokasiPraktiks', 'bmiKategoris'));
     }
 
     public function update(Request $request): RedirectResponse
@@ -36,6 +38,39 @@ class PengaturanController extends Controller
         }
 
         return back()->with('success', 'Pengaturan berhasil disimpan.');
+    }
+
+    public function storeBmiKategori(Request $request): RedirectResponse
+    {
+        $data = $this->validatedBmiKategori($request);
+
+        BmiKategori::create($data);
+
+        return back()->with('success', 'Kategori BMI berhasil ditambahkan.');
+    }
+
+    public function updateBmiKategori(Request $request, BmiKategori $bmiKategori): RedirectResponse
+    {
+        $data = $this->validatedBmiKategori($request);
+
+        $bmiKategori->update($data);
+
+        return back()->with('success', 'Kategori BMI berhasil diperbarui.');
+    }
+
+    public function destroyBmiKategori(BmiKategori $bmiKategori): RedirectResponse
+    {
+        $bmiKategori->delete();
+
+        return back()->with('success', 'Kategori BMI berhasil dihapus.');
+    }
+
+    protected function validatedBmiKategori(Request $request): array
+    {
+        return $request->validate([
+            'batas_atas' => ['nullable', 'numeric', 'min:0', 'max:999'],
+            'label' => ['required', 'string', 'max:255'],
+        ]);
     }
 
     public function storeLokasi(Request $request): RedirectResponse

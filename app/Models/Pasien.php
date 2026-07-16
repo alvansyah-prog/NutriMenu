@@ -42,12 +42,7 @@ class Pasien extends Model
             return null;
         }
 
-        return match (true) {
-            $bmi < 18.5 => 'Kurus (Underweight)',
-            $bmi < 25 => 'Normal',
-            $bmi < 30 => 'Gemuk (Overweight)',
-            default => 'Obesitas',
-        };
+        return BmiKategori::kategoriUntuk($bmi);
     }
 
     public function getBbIdealAttribute(): ?float

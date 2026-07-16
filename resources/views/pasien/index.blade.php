@@ -124,6 +124,7 @@
     <script>
         const PASIEN_STORE_URL = @json(route('pasien.store'));
         const PASIEN_UPDATE_URL_BASE = @json(route('pasien.index'));
+        const BMI_KATEGORIS = @json($bmiKategoris->map(fn ($k) => ['batas_atas' => $k->batas_atas, 'label' => $k->label]));
 
         function hitungBbIdeal(tb, jk) {
             if (!tb) return null;
@@ -146,10 +147,13 @@
 
             const tbM = tb / 100;
             const bmi = bb / (tbM * tbM);
-            let kategori = 'Obesitas';
-            if (bmi < 18.5) kategori = 'Kurus (Underweight)';
-            else if (bmi < 25) kategori = 'Normal';
-            else if (bmi < 30) kategori = 'Gemuk (Overweight)';
+            let kategori = '-';
+            for (const k of BMI_KATEGORIS) {
+                if (k.batas_atas === null || bmi < k.batas_atas) {
+                    kategori = k.label;
+                    break;
+                }
+            }
 
             const bbi = hitungBbIdeal(tb, jk);
             const bba = bbi + 0.25 * (bb - bbi);
