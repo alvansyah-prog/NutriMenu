@@ -60,6 +60,11 @@
         <div class="brand">NutriMenu</div>
         <div class="subtitle">Perencanaan Menu Gizi Pasien</div>
 
+        @if (session('error'))
+            <div class="error-box">{{ session('error') }}</div>
+        @elseif (request('expired'))
+            <div class="error-box">Sesi Anda sudah berakhir. Silakan login kembali.</div>
+        @endif
         @if ($errors->any())
             <div class="error-box">{{ $errors->first() }}</div>
         @endif
