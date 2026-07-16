@@ -65,6 +65,19 @@
         totalPorsi: {},
     };
 
+    // Slot dengan persen 0% tidak boleh punya porsi tersisa (mis. dari rencana lama
+    // sebelum persennya diturunkan ke 0, atau sisa distribusi otomatis "Total Porsi").
+    function bersihkanPorsiSlotNolPersen() {
+        state.slots.forEach((s, i) => {
+            if (num(s.persen) === 0) {
+                Object.keys(state.porsi).forEach(golonganId => {
+                    delete state.porsi[golonganId][i];
+                });
+            }
+        });
+    }
+    bersihkanPorsiSlotNolPersen();
+
     // Turunkan Total Porsi awal per golongan dari porsi yang sudah ada (alur duplikat)
     Object.keys(state.porsi).forEach(golonganId => {
         const jumlah = Object.values(state.porsi[golonganId]).reduce((a, v) => a + (parseFloat(v) || 0), 0);
@@ -273,6 +286,18 @@
 
     function onPersenChange(index, value) {
         state.slots[index].persen = parseFloat(value) || 0;
+
+        // Golongan yang porsinya diatur lewat "Total Porsi" (Langkah 3) dihitung
+        // ulang otomatis mengikuti persen yang baru di semua slot — bukan cuma
+        // slot yang diubah.
+        Object.keys(state.totalPorsi).forEach(golonganId => {
+            applyTotalPorsi(golonganId, state.totalPorsi[golonganId]);
+        });
+
+        // Golongan yang porsinya diisi manual per-slot (tanpa "Total Porsi") tidak
+        // punya acuan untuk dihitung ulang proporsinya — tapi slot 0% tetap harus kosong.
+        bersihkanPorsiSlotNolPersen();
+
         renderStep2();
     }
 

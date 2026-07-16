@@ -30,9 +30,11 @@ class FoodRecall extends Model
 
     /**
      * Hitung rekap gizi asupan 24 jam dari item yang tercatat.
-     * Porsi tiap item diturunkan dari gram yang dimakan dibagi gram per
-     * porsi bahan tsb, lalu dikalikan nilai gizi golongannya (bukan tabel
-     * gizi per-bahan terpisah) — konsisten dengan mesin Perencanaan Menu.
+     * Item dari daftar bahan: porsi diturunkan dari gram yang dimakan dibagi
+     * gram per porsi bahan tsb, dikalikan nilai gizi golongannya — konsisten
+     * dengan mesin Perencanaan Menu. Item manual (bahan_id kosong, mis.
+     * jajanan yang belum ada di daftar): nilai gizinya diambil langsung dari
+     * input manual, tidak lewat konversi porsi/golongan.
      */
     public function hitungAktual(): array
     {
@@ -46,6 +48,32 @@ class FoodRecall extends Model
         $rincian = [];
 
         foreach ($items as $item) {
+            if ($item->bahan_id === null) {
+                $energi = (float) ($item->energi_manual ?? 0);
+                $protein = (float) ($item->protein_manual ?? 0);
+                $lemak = (float) ($item->lemak_manual ?? 0);
+                $karbo = (float) ($item->karbo_manual ?? 0);
+
+                $totalEnergi += $energi;
+                $totalProtein += $protein;
+                $totalLemak += $lemak;
+                $totalKarbo += $karbo;
+
+                $rincian[] = [
+                    'item' => $item,
+                    'bahan' => null,
+                    'golongan' => null,
+                    'nama_tampil' => $item->nama_manual,
+                    'porsi' => null,
+                    'energi' => round($energi, 1),
+                    'protein' => round($protein, 1),
+                    'lemak' => round($lemak, 1),
+                    'karbo' => round($karbo, 1),
+                ];
+
+                continue;
+            }
+
             $bahan = $item->bahan;
             $golongan = $bahan?->golongan;
 
@@ -69,6 +97,7 @@ class FoodRecall extends Model
                 'item' => $item,
                 'bahan' => $bahan,
                 'golongan' => $golongan,
+                'nama_tampil' => $bahan->nama,
                 'porsi' => round($porsi, 2),
                 'energi' => round($energi, 1),
                 'protein' => round($protein, 1),

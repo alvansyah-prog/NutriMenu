@@ -77,7 +77,12 @@ class FoodRecallController extends Controller
             'karbo_target' => ['nullable', 'numeric', 'min:0'],
             'catatan' => ['nullable', 'string'],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.bahan_id' => ['required', 'integer', 'exists:bahans,id'],
+            'items.*.bahan_id' => ['nullable', 'integer', 'exists:bahans,id', 'required_without:items.*.nama_manual'],
+            'items.*.nama_manual' => ['nullable', 'string', 'max:255', 'required_without:items.*.bahan_id'],
+            'items.*.energi_manual' => ['nullable', 'numeric', 'min:0'],
+            'items.*.protein_manual' => ['nullable', 'numeric', 'min:0'],
+            'items.*.lemak_manual' => ['nullable', 'numeric', 'min:0'],
+            'items.*.karbo_manual' => ['nullable', 'numeric', 'min:0'],
             'items.*.waktu_makan_id' => ['nullable', 'integer'],
             'items.*.gram_dimakan' => ['required', 'numeric', 'min:0.1'],
         ]);
@@ -94,9 +99,14 @@ class FoodRecallController extends Controller
 
         foreach ($data['items'] as $index => $item) {
             $foodRecall->items()->create([
-                'bahan_id' => $item['bahan_id'],
+                'bahan_id' => $item['bahan_id'] ?? null,
                 'waktu_makan_id' => $item['waktu_makan_id'] ?? null,
                 'gram_dimakan' => $item['gram_dimakan'],
+                'nama_manual' => $item['nama_manual'] ?? null,
+                'energi_manual' => $item['energi_manual'] ?? null,
+                'protein_manual' => $item['protein_manual'] ?? null,
+                'lemak_manual' => $item['lemak_manual'] ?? null,
+                'karbo_manual' => $item['karbo_manual'] ?? null,
                 'urutan' => $index,
             ]);
         }

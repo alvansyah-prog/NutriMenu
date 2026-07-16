@@ -71,9 +71,16 @@
                     <tbody>
                         @foreach ($daftar as $r)
                             <tr>
-                                <td>{{ $r['bahan']->nama }} <span class="form-hint">({{ $r['golongan']->nama_lengkap }})</span></td>
+                                <td>
+                                    {{ $r['nama_tampil'] }}
+                                    @if ($r['golongan'])
+                                        <span class="form-hint">({{ $r['golongan']->nama_lengkap }})</span>
+                                    @else
+                                        <span class="form-hint">(input manual)</span>
+                                    @endif
+                                </td>
                                 <td>{{ number_format($r['item']->gram_dimakan, 1) }} g</td>
-                                <td>{{ number_format($r['porsi'], 2) }}</td>
+                                <td>{{ $r['porsi'] !== null ? number_format($r['porsi'], 2) : '-' }}</td>
                                 <td>{{ number_format($r['energi'], 1) }}</td>
                                 <td>{{ number_format($r['protein'], 1) }}</td>
                                 <td>{{ number_format($r['lemak'], 1) }}</td>
