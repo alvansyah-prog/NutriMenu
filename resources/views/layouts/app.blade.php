@@ -39,6 +39,7 @@
             top: 0;
             height: 100vh;
             overflow-y: auto;
+            transition: width .15s ease;
         }
         .sidebar-brand {
             padding: 20px 18px;
@@ -50,6 +51,22 @@
             gap: 8px;
         }
         .sidebar-brand small { display: block; font-weight: 400; font-size: 11px; opacity: .7; }
+        .sidebar-toggle {
+            margin-left: auto;
+            width: 26px;
+            height: 26px;
+            flex-shrink: 0;
+            border: none;
+            border-radius: 6px;
+            background: rgba(255,255,255,.12);
+            color: #fff;
+            cursor: pointer;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .sidebar-toggle:hover { background: rgba(255,255,255,.22); }
         .nav-group { padding: 10px 0; }
         .nav-label {
             padding: 10px 18px 4px;
@@ -76,6 +93,15 @@
         }
         .nav-sub { padding-left: 30px; }
         .nav-sub .nav-link { font-size: 13.5px; padding-top: 8px; padding-bottom: 8px; }
+
+        .sidebar.collapsed { width: 68px; }
+        .sidebar.collapsed .brand-text,
+        .sidebar.collapsed .nav-text,
+        .sidebar.collapsed .nav-label { display: none; }
+        .sidebar.collapsed .sidebar-brand { padding: 20px 8px; }
+        .sidebar.collapsed .sidebar-toggle { margin-left: 0; }
+        .sidebar.collapsed .nav-link { justify-content: center; padding: 10px 4px; gap: 0; }
+        .sidebar.collapsed .nav-sub { padding-left: 0; }
 
         /* Main */
         .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -203,45 +229,51 @@
 </head>
 <body>
     <div class="app-shell">
-        <aside class="sidebar">
+        <aside class="sidebar" id="appSidebar">
+            <script>
+                if (localStorage.getItem('nutrimenu_sidebar_collapsed') === '1') {
+                    document.getElementById('appSidebar').classList.add('collapsed');
+                }
+            </script>
             <div class="sidebar-brand">
-                🥗 NutriMenu
+                🥗 <span class="brand-text">NutriMenu</span>
+                <button type="button" class="sidebar-toggle" onclick="toggleSidebar()" title="Perkecil/perbesar sidebar">☰</button>
             </div>
             <nav class="nav-group">
-                <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">📊 Dashboard</a>
+                <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">📊 <span class="nav-text">Dashboard</span></a>
                 @if (auth()->user()->hasAccess('pasien'))
-                    <a href="{{ route('pasien.index') }}" class="nav-link {{ request()->routeIs('pasien.*') ? 'active' : '' }}">🧑‍🤝‍🧑 Pasien</a>
+                    <a href="{{ route('pasien.index') }}" class="nav-link {{ request()->routeIs('pasien.*') ? 'active' : '' }}">🧑‍🤝‍🧑 <span class="nav-text">Pasien</span></a>
                 @endif
                 @if (auth()->user()->hasAccess('perencanaan'))
-                    <a href="{{ route('perencanaan.create') }}" class="nav-link {{ request()->routeIs('perencanaan.create') || request()->routeIs('perencanaan.store') ? 'active' : '' }}">📝 Perencanaan Menu</a>
-                    <a href="{{ route('riwayat.index') }}" class="nav-link {{ request()->routeIs('riwayat.*') || request()->routeIs('perencanaan.show') ? 'active' : '' }}">🕘 Riwayat</a>
+                    <a href="{{ route('perencanaan.create') }}" class="nav-link {{ request()->routeIs('perencanaan.create') || request()->routeIs('perencanaan.store') ? 'active' : '' }}">📝 <span class="nav-text">Perencanaan Menu</span></a>
+                    <a href="{{ route('riwayat.index') }}" class="nav-link {{ request()->routeIs('riwayat.*') || request()->routeIs('perencanaan.show') ? 'active' : '' }}">🕘 <span class="nav-text">Riwayat</span></a>
                 @endif
                 @if (auth()->user()->hasAccess('food-recall'))
-                    <a href="{{ route('food-recall.index') }}" class="nav-link {{ request()->routeIs('food-recall.*') ? 'active' : '' }}">🍽️ Food Recall 24 Jam</a>
+                    <a href="{{ route('food-recall.index') }}" class="nav-link {{ request()->routeIs('food-recall.*') ? 'active' : '' }}">🍽️ <span class="nav-text">Food Recall 24 Jam</span></a>
                 @endif
             </nav>
             @if (auth()->user()->hasAccess('master-data'))
                 <div class="nav-group">
                     <div class="nav-label">Master Data</div>
                     <div class="nav-sub">
-                        <a href="{{ route('master.index', 'golongan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'golongan' ? 'active' : '' }}">Golongan Penukar</a>
-                        <a href="{{ route('master.index', 'bahan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'bahan' ? 'active' : '' }}">Bahan Makanan</a>
-                        <a href="{{ route('master.index', 'waktu-makan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'waktu-makan' ? 'active' : '' }}">Waktu Makan</a>
-                        <a href="{{ route('master.index', 'standar-kalori') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'standar-kalori' ? 'active' : '' }}">Standar Kalori</a>
-                        <a href="{{ route('master.index', 'edukasi') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'edukasi' ? 'active' : '' }}">Edukasi</a>
-                        <a href="{{ route('master.index', 'ide-masakan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'ide-masakan' ? 'active' : '' }}">Ide Masakan</a>
-                        <a href="{{ route('template-porsi.index') }}" class="nav-link {{ request()->routeIs('template-porsi.*') ? 'active' : '' }}">Template Porsi</a>
+                        <a href="{{ route('master.index', 'golongan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'golongan' ? 'active' : '' }}">🔄 <span class="nav-text">Golongan Penukar</span></a>
+                        <a href="{{ route('master.index', 'bahan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'bahan' ? 'active' : '' }}">🍚 <span class="nav-text">Bahan Makanan</span></a>
+                        <a href="{{ route('master.index', 'waktu-makan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'waktu-makan' ? 'active' : '' }}">⏰ <span class="nav-text">Waktu Makan</span></a>
+                        <a href="{{ route('master.index', 'standar-kalori') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'standar-kalori' ? 'active' : '' }}">📐 <span class="nav-text">Standar Kalori</span></a>
+                        <a href="{{ route('master.index', 'edukasi') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'edukasi' ? 'active' : '' }}">📚 <span class="nav-text">Edukasi</span></a>
+                        <a href="{{ route('master.index', 'ide-masakan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'ide-masakan' ? 'active' : '' }}">🍳 <span class="nav-text">Ide Masakan</span></a>
+                        <a href="{{ route('template-porsi.index') }}" class="nav-link {{ request()->routeIs('template-porsi.*') ? 'active' : '' }}">📋 <span class="nav-text">Template Porsi</span></a>
                     </div>
                 </div>
             @endif
             @if (auth()->user()->hasAccess('pengaturan') || auth()->user()->isAdmin())
                 <div class="nav-group">
                     @if (auth()->user()->hasAccess('pengaturan'))
-                        <a href="{{ route('pengaturan.index') }}" class="nav-link {{ request()->routeIs('pengaturan.*') ? 'active' : '' }}">⚙️ Pengaturan</a>
+                        <a href="{{ route('pengaturan.index') }}" class="nav-link {{ request()->routeIs('pengaturan.*') ? 'active' : '' }}">⚙️ <span class="nav-text">Pengaturan</span></a>
                     @endif
                     @if (auth()->user()->isAdmin())
-                        <a href="{{ route('pengguna.index') }}" class="nav-link {{ request()->routeIs('pengguna.*') ? 'active' : '' }}">👤 Kelola User</a>
-                        <a href="{{ route('role.index') }}" class="nav-link {{ request()->routeIs('role.*') ? 'active' : '' }}">🔑 Kelola Role</a>
+                        <a href="{{ route('pengguna.index') }}" class="nav-link {{ request()->routeIs('pengguna.*') ? 'active' : '' }}">👤 <span class="nav-text">Kelola User</span></a>
+                        <a href="{{ route('role.index') }}" class="nav-link {{ request()->routeIs('role.*') ? 'active' : '' }}">🔑 <span class="nav-text">Kelola Role</span></a>
                     @endif
                 </div>
             @endif
@@ -284,6 +316,12 @@
 
     <script>
         window.CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+        function toggleSidebar() {
+            const collapsed = !document.getElementById('appSidebar').classList.contains('collapsed');
+            document.getElementById('appSidebar').classList.toggle('collapsed', collapsed);
+            try { localStorage.setItem('nutrimenu_sidebar_collapsed', collapsed ? '1' : '0'); } catch (e) {}
+        }
     </script>
     @stack('scripts')
 </body>
