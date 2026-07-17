@@ -334,8 +334,9 @@
     }
 
     // Bagi Total Porsi ke tiap slot waktu makan secara proporsional terhadap
-    // persen di Langkah 2, dibulatkan ke kelipatan 0.5. Slot terakhir menyerap
-    // sisa pembulatan supaya jumlahnya selalu tepat sama dengan Total Porsi.
+    // persen di Langkah 2, dibulatkan ke kelipatan 0.5. Sisa pembulatan diserap
+    // oleh slot BERPERSEN TERAKHIR (bukan sekadar elemen array terakhir) —
+    // slot 0% tidak boleh pernah kebagian porsi dari sisa pembulatan ini.
     function distribusikan(total, slots) {
         total = parseFloat(total) || 0;
         const sumPersen = slots.reduce((a, s) => a + num(s.persen), 0);
@@ -345,12 +346,22 @@
         }
 
         const hasil = slots.map(s => Math.round((total * (num(s.persen) / sumPersen)) * 2) / 2);
-        const sisaUntukSlotTerakhir = total - hasil.slice(0, -1).reduce((a, v) => a + v, 0);
-        // Clamp ke 0 — pembulatan sel-sel sebelumnya bisa saja sudah melebihi
-        // total (mis. pembagian rata 4x25%), jangan sampai slot terakhir negatif.
-        hasil[hasil.length - 1] = Math.max(0, Math.round(sisaUntukSlotTerakhir * 2) / 2);
 
-        return hasil;
+        let idxPenyerap = -1;
+        for (let i = slots.length - 1; i >= 0; i--) {
+            if (num(slots[i].persen) > 0) { idxPenyerap = i; break; }
+        }
+
+        if (idxPenyerap === -1) {
+            return slots.map(() => 0);
+        }
+
+        const sisa = total - hasil.reduce((a, v, i) => i === idxPenyerap ? a : a + v, 0);
+        // Clamp ke 0 — pembulatan sel-sel sebelumnya bisa saja sudah melebihi
+        // total (mis. pembagian rata 4x25%), jangan sampai slot penyerap negatif.
+        hasil[idxPenyerap] = Math.max(0, Math.round(sisa * 2) / 2);
+
+        return hasil.map((v, i) => num(slots[i].persen) === 0 ? 0 : v);
     }
 
     function applyTotalPorsi(golonganId, value) {
@@ -386,6 +397,8 @@
     }
 
     function onPorsiChange(golonganId, slotIndex, value) {
+        if (num(state.slots[slotIndex]?.persen) === 0) return;
+
         if (!state.porsi[golonganId]) state.porsi[golonganId] = {};
         const v = parseFloat(value);
         if (!v || v <= 0) {
@@ -415,7 +428,10 @@
                 totalPerSlot[i] += v * num(g.energi);
                 return v;
             });
-            const cells = cellValues.map((v, i) => `<td><input type="number" step="0.5" min="0" class="porsi-input" value="${v || ''}" oninput="onPorsiChange(${g.id}, ${i}, this.value)"></td>`).join('');
+            const cells = cellValues.map((v, i) => {
+                const nolPersen = num(cols[i].persen) === 0;
+                return `<td><input type="number" step="0.5" min="0" class="porsi-input" value="${v || ''}" oninput="onPorsiChange(${g.id}, ${i}, this.value)" ${nolPersen ? 'disabled title="Persen slot ini 0% — tidak bisa diisi porsi"' : ''}></td>`;
+            }).join('');
 
             const targetPorsi = state.totalPorsi[g.id];
             const cocok = targetPorsi ? Math.abs(rowTotalPorsi - targetPorsi) < 0.05 : null;
