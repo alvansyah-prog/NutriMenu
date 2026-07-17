@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Buku Panduan Penggunaan NutriMenu</title>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: #223a30;
+        font-size: 13.5px;
+        line-height: 1.55;
+    }
+    @page { size: A4; margin: 18mm 16mm 16mm 16mm; }
+
+    :root {
+        --hijau: #1e7a4f;
+        --hijau-dark: #155c3b;
+        --hijau-light: #e8f4ee;
+        --merah: #c0392b;
+        --merah-light: #fdecea;
+        --kuning: #8a6d1f;
+        --kuning-light: #fdf6e8;
+        --abu: #6b7a75;
+        --border: #dfe7e3;
+    }
+
+    h1, h2, h3, h4 { color: var(--hijau-dark); margin: 0 0 10px; }
+    h1 { font-size: 24px; }
+    h2 { font-size: 19px; border-bottom: 2px solid var(--hijau-light); padding-bottom: 6px; margin-top: 0; }
+    h3 { font-size: 15.5px; margin-top: 22px; }
+    h4 { font-size: 13.5px; margin-top: 16px; color: var(--text); }
+    p { margin: 8px 0; }
+    a { color: var(--hijau-dark); }
+
+    .page-break { page-break-before: always; }
+    .no-break { page-break-inside: avoid; }
+
+    /* ===== COVER ===== */
+    .cover {
+        height: 265mm;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        background: linear-gradient(160deg, #1e7a4f, #103d28);
+        color: #fff;
+        margin: -18mm -16mm -16mm -16mm;
+        padding: 18mm 16mm;
+    }
+    .cover .logo { font-size: 72px; margin-bottom: 6px; }
+    .cover .brand { font-size: 34px; font-weight: 700; letter-spacing: .02em; }
+    .cover .sub { font-size: 16px; opacity: .9; margin-top: 10px; }
+    .cover .judul { margin-top: 60px; font-size: 26px; font-weight: 700; background: rgba(255,255,255,.12); padding: 14px 26px; border-radius: 10px; }
+    .cover .versi { margin-top: 40px; font-size: 12.5px; opacity: .75; }
+
+    /* ===== TOC ===== */
+    .toc-list { list-style: none; padding: 0; margin: 18px 0; }
+    .toc-list > li { margin-bottom: 10px; font-size: 14.5px; font-weight: 600; color: var(--hijau-dark); }
+    .toc-list ul { list-style: none; padding-left: 22px; margin: 4px 0 0; }
+    .toc-list ul li { font-size: 13px; font-weight: 400; color: var(--text); margin-bottom: 4px; }
+
+    /* ===== CHAPTER HEADER ===== */
+    .chapter-head {
+        background: linear-gradient(135deg, var(--hijau), var(--hijau-dark));
+        color: #fff;
+        border-radius: 10px;
+        padding: 16px 20px;
+        margin-bottom: 20px;
+    }
+    .chapter-head .no { font-size: 12px; opacity: .8; text-transform: uppercase; letter-spacing: .08em; }
+    .chapter-head .title { font-size: 21px; font-weight: 700; margin-top: 2px; }
+
+    /* ===== BOXES ===== */
+    .box { border-radius: 8px; padding: 12px 16px; margin: 14px 0; font-size: 13px; }
+    .tip { background: var(--hijau-light); border: 1px solid #b9dfcc; }
+    .tip b { color: var(--hijau-dark); }
+    .warn { background: var(--kuning-light); border: 1px solid #f0e0b3; }
+    .warn b { color: var(--kuning); }
+    .danger { background: var(--merah-light); border: 1px solid #f3c6c1; }
+    .danger b { color: var(--merah); }
+
+    /* ===== STEP LIST ===== */
+    ol.steps { padding-left: 20px; }
+    ol.steps > li { margin-bottom: 8px; }
+    .menu-path { background: var(--hijau-light); color: var(--hijau-dark); padding: 2px 8px; border-radius: 5px; font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+    .field { font-weight: 600; }
+    kbd { background: #f0f0f0; border: 1px solid #ccc; border-radius: 4px; padding: 1px 6px; font-size: 12px; }
+
+    /* ===== TABLE ===== */
+    table.ref { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 12.5px; }
+    table.ref th, table.ref td { border: 1px solid var(--border); padding: 6px 9px; text-align: left; vertical-align: top; }
+    table.ref th { background: var(--hijau-light); color: var(--hijau-dark); font-size: 11.5px; text-transform: uppercase; letter-spacing: .02em; }
+    table.ref tr:nth-child(even) td { background: #fafcfb; }
+
+    .chip { display: inline-block; background: var(--hijau-dark); color: #fff; font-size: 10.5px; font-weight: 600; padding: 2px 9px; border-radius: 20px; }
+
+    .faq-q { font-weight: 700; color: var(--hijau-dark); margin-top: 18px; }
+    .faq-a { margin-top: 4px; }
+
+    .footer-note { font-size: 11px; color: var(--abu); text-align: center; margin-top: 40px; font-style: italic; }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<div class="cover">
+    <div class="logo">&#129367;</div>
+    <div class="brand">NutriMenu</div>
+    <div class="sub">Aplikasi Perencanaan Menu Gizi Pasien</div>
+    <div class="judul">Buku Panduan Penggunaan</div>
+    <div class="versi">Disusun berdasarkan diskusi &amp; revisi aplikasi &middot; 2026</div>
+</div>
+
+<!-- ============ DAFTAR ISI ============ -->
+<div class="page-break"></div>
+<h1>Daftar Isi</h1>
+<ul class="toc-list">
+    <li>1. Pendahuluan</li>
+    <li>2. Memulai — Login, Sidebar, dan Akun
+        <ul>
+            <li>2.1 Cara Login</li>
+            <li>2.2 Mengenal Sidebar &amp; Cara Memperkecilnya</li>
+            <li>2.3 Akun Saya (Ganti Password)</li>
+            <li>2.4 Logout &amp; Sesi Login</li>
+        </ul>
+    </li>
+    <li>3. Modul Pasien
+        <ul>
+            <li>3.1 Menambah &amp; Mengubah Data Pasien</li>
+            <li>3.2 BMI, BB Ideal, dan BB Adjusted Otomatis</li>
+            <li>3.3 Mengatur Kategori BMI Sendiri</li>
+        </ul>
+    </li>
+    <li>4. Modul Perencanaan Menu
+        <ul>
+            <li>4.1 Langkah 1 — Kebutuhan Gizi</li>
+            <li>4.2 Langkah 2 — Pembagian Kalori</li>
+            <li>4.3 Langkah 3 — Distribusi Porsi</li>
+            <li>4.4 Menyimpan &amp; Melihat Hasil Rencana</li>
+            <li>4.5 Mencetak Lembar Saran Makan</li>
+            <li>4.6 Riwayat &amp; Duplikat Rencana</li>
+        </ul>
+    </li>
+    <li>5. Food Recall 24 Jam
+        <ul>
+            <li>5.1 Mencatat Asupan Pasien</li>
+            <li>5.2 Mencatat Makanan yang Tidak Ada di Daftar (Input Manual)</li>
+            <li>5.3 Membaca Hasil Food Recall</li>
+        </ul>
+    </li>
+    <li>6. Master Data
+        <ul>
+            <li>6.1 Golongan Penukar</li>
+            <li>6.2 Bahan Makanan</li>
+            <li>6.3 Waktu Makan</li>
+            <li>6.4 Standar Kalori</li>
+            <li>6.5 Edukasi &amp; Ide Masakan</li>
+            <li>6.6 Template Porsi</li>
+        </ul>
+    </li>
+    <li>7. Pengaturan
+        <ul>
+            <li>7.1 Identitas Dokter</li>
+            <li>7.2 Kategori BMI</li>
+            <li>7.3 Lokasi Praktik</li>
+        </ul>
+    </li>
+    <li>8. Kelola User &amp; Role (Khusus Admin)</li>
+    <li>9. Tanya Jawab &amp; Hal yang Perlu Diperhatikan</li>
+</ul>
+
+<!-- ============ 1. PENDAHULUAN ============ -->
+<div class="page-break"></div>
+<div class="chapter-head"><div class="no">Bab 1</div><div class="title">Pendahuluan</div></div>
+
+<p>NutriMenu adalah aplikasi untuk membantu ahli gizi/dokter menyusun rencana makan pasien menggunakan sistem <b>satuan penukar DBMP (Daftar Bahan Makanan Penukar)</b> — sistem yang sama dengan yang biasa dipakai secara manual di Excel, hanya saja sekarang dihitung otomatis oleh aplikasi.</p>
+
+<p>Secara garis besar, aplikasi ini punya lima modul utama:</p>
+<table class="ref">
+    <tr><th>Modul</th><th>Fungsi</th></tr>
+    <tr><td>Pasien</td><td>Menyimpan data dasar pasien beserta BMI, BB Ideal, dan BB Adjusted yang terhitung otomatis.</td></tr>
+    <tr><td>Perencanaan Menu</td><td>Wizard 3 langkah untuk menyusun target gizi, membagi kalori per waktu makan, lalu menerjemahkannya ke porsi penukar — hasil akhirnya lembar "Saran Makan" yang bisa dicetak.</td></tr>
+    <tr><td>Food Recall 24 Jam</td><td>Mencatat apa yang benar-benar dimakan pasien dalam 24 jam terakhir, untuk dibandingkan dengan target gizinya.</td></tr>
+    <tr><td>Master Data</td><td>Tempat mengatur data acuan: golongan penukar, daftar bahan makanan, waktu makan, standar kalori, materi edukasi, ide masakan, dan template porsi.</td></tr>
+    <tr><td>Pengaturan</td><td>Identitas dokter yang tampil di lembar cetak, kategori BMI, dan daftar lokasi praktik.</td></tr>
+</table>
+
+<div class="box tip"><b>Semua data acuan bisa diedit sendiri.</b> Nilai gizi per golongan, daftar bahan makanan, kategori BMI, dan lain-lain — semuanya data biasa yang bisa dibuka dan diubah lewat menu, bukan sesuatu yang harus diubah lewat kode program.</div>
+
+<!-- ============ 2. MEMULAI ============ -->
+<div class="page-break"></div>
+<div class="chapter-head"><div class="no">Bab 2</div><div class="title">Memulai — Login, Sidebar, dan Akun</div></div>
+
+<h3>2.1 Cara Login</h3>
+<ol class="steps">
+    <li>Buka halaman login aplikasi.</li>
+    <li>Isi <span class="field">Username</span> dan <span class="field">Kata Sandi</span>.</li>
+    <li>Centang <span class="field">Ingat saya</span> jika ingin tetap login lebih lama di perangkat yang sama.</li>
+    <li>Klik tombol <b>Masuk</b>.</li>
+</ol>
+<div class="box warn"><b>Satu akun hanya boleh aktif di satu tempat.</b> Kalau Anda login dengan akun yang sama dari perangkat/tab lain, sesi yang lama akan otomatis berakhir. Lihat Bab 9 untuk penjelasan lebih lanjut soal ini.</div>
+
+<h3>2.2 Mengenal Sidebar &amp; Cara Memperkecilnya</h3>
+<p>Sidebar hijau di sisi kiri berisi seluruh menu aplikasi. Menu yang tampil menyesuaikan hak akses (role) akun Anda.</p>
+<ol class="steps">
+    <li>Untuk memperkecil sidebar (mode ikon saja, menghemat ruang layar), klik tombol <b>&#9776;</b> di pojok kanan atas sidebar (sebelah tulisan "NutriMenu").</li>
+    <li>Klik sekali lagi untuk mengembalikannya ke ukuran penuh.</li>
+</ol>
+<p>Pilihan diperkecil/tidaknya sidebar akan <b>diingat oleh browser</b> — jadi begitu diperkecil, tampilannya akan tetap kecil walau Anda berpindah halaman atau menutup dan membuka lagi browsernya.</p>
+
+<h3>2.3 Akun Saya (Ganti Password)</h3>
+<p>Klik nama Anda di kanan atas, lalu pilih <b>Akun Saya</b>. Halaman ini hanya digunakan untuk mengganti password sendiri:</p>
+<table class="ref">
+    <tr><th>Kolom</th><th>Keterangan</th></tr>
+    <tr><td>Password Lama</td><td>Wajib diisi dengan benar sebagai verifikasi.</td></tr>
+    <tr><td>Password Baru</td><td>Minimal 8 karakter.</td></tr>
+    <tr><td>Konfirmasi Password Baru</td><td>Harus sama dengan Password Baru.</td></tr>
+</table>
+<p>Untuk mengganti nama, username, atau di-nonaktifkan/direset password oleh orang lain, itu dilakukan Admin lewat menu <span class="menu-path">Kelola User</span> — lihat Bab 8.</p>
+
+<h3>2.4 Logout &amp; Sesi Login</h3>
+<p>Klik tombol <b>Keluar</b> di kanan atas untuk logout. Sesi login otomatis berakhir juga setelah 2 jam tidak ada aktivitas, atau kalau akun yang sama login dari tempat lain.</p>
+
+<!-- ============ 3. PASIEN ============ -->
+<div class="page-break"></div>
+<div class="chapter-head"><div class="no">Bab 3</div><div class="title">Modul Pasien</div></div>
+
+<h3>3.1 Menambah &amp; Mengubah Data Pasien</h3>
+<ol class="steps">
+    <li>Buka menu <span class="menu-path">Pasien</span>.</li>
+    <li>Klik <b>+ Tambah Pasien</b>.</li>
+    <li>Isi Nama, Usia, Jenis Kelamin, Berat Badan (BB), Tinggi Badan (TB), Diagnosis, dan Catatan.</li>
+    <li>Begitu BB dan TB terisi, kotak ringkasan BMI / BB Ideal / BB Adjusted langsung tampil otomatis di bawah form (lihat 3.2).</li>
+    <li>Klik <b>Simpan</b>.</li>
+</ol>
+<p>Untuk mengubah atau menghapus data pasien, gunakan tombol <b>Ubah</b> / <b>Hapus</b> di baris pasien pada tabel daftar pasien.</p>
+
+<h3>3.2 BMI, BB Ideal, dan BB Adjusted Otomatis</h3>
+<p>Begitu Berat Badan dan Tinggi Badan pasien terisi, aplikasi otomatis menghitung tiga angka berikut — tidak perlu dihitung manual:</p>
+<table class="ref">
+    <tr><th>Nilai</th><th>Rumus / Aturan</th></tr>
+    <tr><td>BMI</td><td>BB (kg) &divide; (TB dalam meter)&sup2;</td></tr>
+    <tr><td>Kategori BMI</td><td>Mengikuti standar <b>Asia Pasifik</b> (lebih sesuai untuk pasien Indonesia dibanding standar dunia/WHO) — lihat tabel default di bawah. Kategorinya bisa diatur ulang sendiri lewat menu Pengaturan (lihat 3.3 dan 7.2).</td></tr>
+    <tr><td>BB Ideal</td><td>(TB &minus; 100), dikurangi 10% lagi kalau TB &ge; 150&nbsp;cm (perempuan) / &ge; 160&nbsp;cm (laki-laki).</td></tr>
+    <tr><td>BB Adjusted</td><td>BB Ideal + 25% &times; (BB aktual &minus; BB Ideal) — dipakai sebagai acuan saat menghitung kebutuhan kalori pasien gemuk/kurus.</td></tr>
+</table>
+
+<h4>Kategori BMI default (Asia Pasifik)</h4>
+<table class="ref">
+    <tr><th>BMI</th><th>Kategori</th></tr>
+    <tr><td>&lt; 18.5</td><td>Kurus (Underweight)</td></tr>
+    <tr><td>18.5 &ndash; 22.9</td><td>Normal</td></tr>
+    <tr><td>23 &ndash; 24.9</td><td>Berat Badan Lebih (Overweight)</td></tr>
+    <tr><td>25 &ndash; 29.9</td><td>Obesitas I</td></tr>
+    <tr><td>&ge; 30</td><td>Obesitas II</td></tr>
+</table>
+<div class="box tip">Bandingannya dengan standar WHO umum: WHO memakai batas Normal &lt;25 dan Overweight/Obesitas baru mulai di 25/30 — standar Asia Pasifik di atas lebih ketat karena orang Asia cenderung berisiko komplikasi metabolik pada BMI yang lebih rendah dibanding orang Barat.</div>
+
+<h3>3.3 Mengatur Kategori BMI Sendiri</h3>
+<p>Kategori BMI di atas <b>tidak hardcode</b> — semuanya bisa ditambah, diubah, atau dihapus sendiri lewat <span class="menu-path">Pengaturan &rarr; Kategori BMI</span>. Detail langkahnya ada di bagian 7.2.</p>
+
+<!-- ============ 4. PERENCANAAN MENU ============ -->
+<div class="page-break"></div>
+<div class="chapter-head"><div class="no">Bab 4</div><div class="title">Modul Perencanaan Menu</div></div>
+
+<p>Ini modul utama aplikasi: menyusun rencana makan pasien lewat wizard 3 langkah, lalu mencetaknya jadi lembar "Saran Makan". Buka lewat menu <span class="menu-path">Perencanaan Menu</span>.</p>
+
+<h3>4.1 Langkah 1 — Kebutuhan Gizi</h3>
+<ol class="steps">
+    <li>Pilih <span class="field">Pasien</span>. Kalau BB/TB pasien sudah terisi, kotak BMI/BB Ideal/BB Adjusted langsung tampil sebagai acuan.</li>
+    <li><i>(Opsional)</i> Pilih <span class="field">Ambil dari Standar Kalori</span> untuk mengisi otomatis Kalori/Protein/Lemak/Karbohidrat dari salah satu paket standar yang sudah disiapkan di Master Data (mis. "AKG 2019", "Paket RS 1200 kkal"). Nilainya tetap bisa diedit manual sesudahnya.</li>
+    <li>Isi <span class="field">Kalori (kkal)</span> — target energi total per hari.</li>
+    <li>Isi <span class="field">Protein (g)</span>.</li>
+    <li>Isi <span class="field">Lemak (% energi)</span> — <b>diisi dalam persen dari total energi</b>, bukan gram langsung (mis. isi "25" untuk 25% energi dari lemak). Di bawah kolom ini akan muncul perkiraan berapa gram lemaknya.</li>
+    <li><span class="field">Karbohidrat</span> terisi <b>otomatis</b> — dihitung sebagai sisa energi setelah dikurangi kebutuhan Protein dan Lemak. Tidak perlu (dan tidak bisa) diisi manual.</li>
+    <li>Isi <span class="field">Cairan</span> (contoh default "1,5&ndash;2 liter/hari") dan <span class="field">Tanggal</span>.</li>
+    <li>Klik <b>Lanjut &rarr;</b>.</li>
+</ol>
+<div class="box tip"><b>Kenapa Lemak dalam persen, bukan gram?</b> Karena begitu cara ahli gizi biasa menghitung kebutuhan makro pasien — tentukan persentase energi dari lemak dulu, baru karbohidrat mengikuti sebagai sisanya. Ini menyamakan logika aplikasi dengan cara hitung manual yang sudah biasa dipakai.</div>
+
+<h3>4.2 Langkah 2 — Pembagian Kalori</h3>
+<p>Di langkah ini, total kalori dibagi ke tiap waktu makan (Sarapan, Selingan Pagi, Makan Siang, dst.) dalam bentuk persentase.</p>
+<ol class="steps">
+    <li>Setiap baris waktu makan punya kolom <span class="field">Persen (%)</span> yang bisa diedit — energinya (kkal) langsung dihitung ulang otomatis begitu persennya diubah.</li>
+    <li>Total persen di baris paling bawah sebaiknya <b>100%</b> (ditandai centang hijau; kalau belum 100% ditandai silang merah).</li>
+    <li>Bisa <b>+ Tambah Slot Waktu Makan</b> kalau ada waktu makan yang belum dipakai, atau <b>Hapus</b> kalau tidak diperlukan untuk rencana ini.</li>
+    <li>Klik <b>Lanjut &rarr;</b> ke Langkah 3, atau <b>&larr; Kembali</b> untuk mengubah lagi Langkah 1.</li>
+</ol>
+<div class="box warn"><b>Kalau sebuah waktu makan memang tidak dipakai</b> (misalnya pasien tidak butuh Selingan Malam), set persennya jadi <b>0%</b>. Begitu 0%, kolom porsi untuk waktu makan itu di Langkah 3 otomatis terkunci (tidak bisa diisi porsi apa pun) — supaya lembar cetaknya tidak menyarankan makanan di jam yang memang tidak dipakai.</div>
+
+<h3>4.3 Langkah 3 — Distribusi Porsi</h3>
+<p>Di sinilah target gizi &amp; pembagian kalori diterjemahkan jadi porsi makanan penukar per golongan, per waktu makan.</p>
+<ol class="steps">
+    <li><i>(Opsional)</i> Pilih <span class="field">Ambil dari Template Porsi</span> untuk mengisi otomatis kolom Total Porsi semua golongan sekaligus dari template yang sudah disiapkan (lihat 6.6).</li>
+    <li>Untuk tiap baris golongan (Makanan pokok, Lauk hewani, Lauk nabati, Sayur, Buah, Gula, Susu, Minyak, dst.), isi kolom <span class="field">Total Porsi</span> — aplikasi otomatis membagi jumlah ini ke tiap waktu makan secara proporsional sesuai persen di Langkah 2, dibulatkan ke kelipatan 0,5 porsi.</li>
+    <li>Kalau perlu koreksi manual per waktu makan tertentu, tinggal klik langsung kolom porsi di bawah waktu makan yang dimaksud dan ubah angkanya.</li>
+    <li>Kolom paling kanan menampilkan ringkasan Energi/Protein/Lemak/Karbohidrat total, dan baris paling bawah membandingkannya dengan target dari Langkah 1 (hijau = sudah dekat target, merah = masih jauh).</li>
+    <li>Klik <b>Simpan</b>.</li>
+</ol>
+<div class="box tip"><b>Urutan golongan di tabel ini</b> mengikuti urutan yang diatur di <span class="menu-path">Master Data &rarr; Golongan Penukar</span> — Makanan pokok selalu di atas, diikuti Lauk hewani, Lauk nabati, Sayur, Buah, Gula, Susu, dan Minyak.</div>
+<div class="box tip"><b>Kenapa golongan "Gula" terpisah dari "Buah"?</b> Karena pasien Diabetes Melitus umumnya boleh makan buah, tapi harus membatasi gula murni (gula pasir, madu, selai) secara ketat. Dengan dipisah, dokter bisa mengatur porsi Buah dan Gula secara independen.</div>
+
+<h3>4.4 Menyimpan &amp; Melihat Hasil Rencana</h3>
+<p>Setelah disimpan, Anda akan diarahkan ke halaman detail rencana yang menampilkan tabel <b>Target vs Aktual</b> — energi, protein, lemak, karbohidrat total, dan juga rincian per waktu makan (kolom Jam / Persen / Target (kkal) / Aktual (kkal)).</p>
+<div class="box warn">Kolom <b>Aktual</b> di sini dihitung dari porsi yang benar-benar diisi di Langkah 3 — bukan dari persen di Langkah 2. Kalau sebuah waktu makan persennya 0% tapi Aktual-nya tidak 0, berarti ada porsi nyangkut dari pengisian sebelumnya; sejak revisi terakhir hal ini sudah tidak bisa terjadi lagi karena kolom porsinya otomatis terkunci saat 0%.</div>
+
+<h3>4.5 Mencetak Lembar Saran Makan</h3>
+<p>Dari halaman detail rencana (atau dari Riwayat), klik <b>Cetak Saran Makan</b>. Lembar ini menampilkan:</p>
+<ul>
+    <li>Identitas dokter &amp; pasien, tanggal, ringkasan Energi/Protein/Air Putih.</li>
+    <li>Kartu per waktu makan (hanya yang benar-benar terisi porsinya) — untuk waktu makan utama, bahan ditampilkan per golongan (chip label + daftar bahan setara yang bisa dipilih salah satu, tanda "/" berarti pilih salah satu). Untuk waktu Selingan, semua bahan cocok waktu itu digabung jadi satu baris "Camilan".</li>
+    <li>Ide masakan (kalau ada, diambil dari Master Data &rarr; Ide Masakan sesuai waktu makannya).</li>
+    <li>Catatan/Edukasi yang relevan dengan diagnosis pasien.</li>
+    <li>Lokasi praktik di bagian bawah (dari Pengaturan &rarr; Lokasi Praktik).</li>
+</ul>
+<div class="box tip"><b>Bahan mentah seperti daging ayam/udang segar</b> tidak lagi disarankan sebagai "Camilan" di jam Selingan — bahan-bahan itu hanya muncul untuk waktu makan utama (Sarapan/Siang/Malam), karena tidak wajar disantap mentah sebagai jajanan.</div>
+
+<h3>4.6 Riwayat &amp; Duplikat Rencana</h3>
+<p>Menu <span class="menu-path">Riwayat</span> menampilkan seluruh rencana yang pernah dibuat (semua pasien, terbaru di atas), dengan tombol:</p>
+<table class="ref">
+    <tr><th>Tombol</th><th>Fungsi</th></tr>
+    <tr><td>Lihat</td><td>Membuka halaman detail Target vs Aktual.</td></tr>
+    <tr><td>Cetak</td><td>Membuka lembar Saran Makan di tab baru.</td></tr>
+    <tr><td>Duplikat</td><td>Membuat rencana baru dengan seluruh isian (target gizi, pembagian kalori, porsi) disalin dari rencana ini — tinggal disesuaikan lalu simpan sebagai rencana baru. Berguna untuk kontrol ulang pasien yang sama.</td></tr>
+    <tr><td>Hapus</td><td>Menghapus rencana ini secara permanen (akan diminta konfirmasi).</td></tr>
+</table>
+
+<!-- ============ 5. FOOD RECALL ============ -->
+<div class="page-break"></div>
+<div class="chapter-head"><div class="no">Bab 5</div><div class="title">Food Recall 24 Jam</div></div>
+
+<p>Modul ini untuk mencatat &amp; menganalisis apa yang <b>benar-benar sudah dimakan</b> pasien (biasanya dalam 24 jam terakhir), lalu dibandingkan dengan target gizinya. Buka lewat menu <span class="menu-path">Food Recall 24 Jam</span>.</p>
+
+<h3>5.1 Mencatat Asupan Pasien</h3>
+<ol class="steps">
+    <li>Klik <b>+ Buat Food Recall</b>, pilih <span class="field">Pasien</span> dan <span class="field">Tanggal</span>.</li>
+    <li><i>(Opsional)</i> Pilih <span class="field">Ambil Target dari Perencanaan</span> untuk mengisi otomatis Target Kalori/Protein/Lemak/Karbohidrat dari salah satu rencana pasien ini yang sudah pernah dibuat — atau isi manual.</li>
+    <li>Di tabel "Makanan &amp; Minuman yang Dikonsumsi", klik <b>+ Tambah Baris</b> untuk tiap item yang dimakan pasien.</li>
+    <li>Untuk setiap baris: pilih <span class="field">Waktu Makan</span> (opsional), pilih <span class="field">Bahan</span> dari daftar, lalu isi <span class="field">Gram Dimakan</span> — porsi dan nilai gizinya (E/P/L/KH) terhitung otomatis.</li>
+    <li>Total asupan di baris paling bawah otomatis dibandingkan dengan target (hijau = selisih &le;5%, merah = di luar itu).</li>
+    <li>Klik <b>Simpan Food Recall</b>.</li>
+</ol>
+<div class="box tip">Isian yang belum disimpan otomatis tersimpan sementara di browser (autosave draft) — kalau sesi login tiba-tiba habis di tengah pengisian, isian tidak langsung hilang; akan ditawarkan untuk dilanjutkan begitu login ulang.</div>
+
+<h3>5.2 Mencatat Makanan yang Tidak Ada di Daftar (Input Manual)</h3>
+<p>Kalau pasien makan sesuatu yang belum ada di daftar Bahan Makanan (misalnya jajanan tradisional seperti onde-onde), tetap bisa dicatat tanpa menunggu ditambahkan ke Master Data dulu:</p>
+<ol class="steps">
+    <li>Pada baris makanan yang bersangkutan, klik <b>+ Input manual (tidak ada di daftar)</b> — dropdown bahan akan berubah jadi form isian bebas.</li>
+    <li>Isi <span class="field">Nama makanan</span>, lalu perkiraan <span class="field">Energi (kkal)</span>, <span class="field">Protein (g)</span>, <span class="field">Lemak (g)</span>, <span class="field">Karbohidrat (g)</span> untuk jumlah yang dimakan.</li>
+    <li>Nilainya langsung ikut dihitung ke total asupan, sama seperti bahan dari daftar — hanya kolom "Porsi" ditandai "&mdash;" karena memang tidak lewat sistem penukar/golongan.</li>
+    <li>Kalau berubah pikiran, klik <b>&larr; Pilih dari daftar</b> untuk beralih kembali ke dropdown.</li>
+</ol>
+<div class="box tip"><b>Untuk makanan yang akan sering dicatat berulang</b> (bukan cuma sekali), lebih baik ditambahkan permanen lewat <span class="menu-path">Master Data &rarr; Bahan Makanan</span> (lihat 6.2) — supaya ke depannya cukup dipilih dari dropdown, tidak perlu isi manual setiap kali.</div>
+
+<h3>5.3 Membaca Hasil Food Recall</h3>
+<p>Halaman hasil menampilkan total Asupan Aktual vs Target (Energi/Protein/Lemak/Karbohidrat, lengkap dengan persentase makronutrien), lalu rincian per waktu makan. Item yang dicatat manual ditandai label kecil <span class="chip">input manual</span> agar mudah dibedakan dari bahan yang memang ada di daftar resmi.</p>
+
+<!-- ============ 6. MASTER DATA ============ -->
+<div class="page-break"></div>
+<div class="chapter-head"><div class="no">Bab 6</div><div class="title">Master Data</div></div>
+
+<p>Master Data adalah tempat mengatur semua data acuan yang dipakai modul-modul lain. Semua halaman Master Data punya pola yang sama:</p>
+<ul>
+    <li><b>+ Tambah</b> di kanan atas untuk menambah data baru lewat form/modal.</li>
+    <li>Tombol <b>Ubah</b> / <b>Hapus</b> per baris.</li>
+    <li>Kolom <b>Aktif</b> berupa badge yang bisa langsung diklik untuk mengaktifkan/menonaktifkan (data nonaktif tidak akan muncul lagi sebagai pilihan di modul lain, tapi tetap tersimpan).</li>
+    <li>Kolom <b>Urutan</b> berisi tombol &uarr; / &darr; untuk menggeser posisi data satu langkah naik/turun — urutan ini menentukan urutan tampil di seluruh aplikasi (termasuk urutan kategori di lembar cetak).</li>
+</ul>
+
+<h3>6.1 Golongan Penukar</h3>
+<p><span class="menu-path">Master Data &rarr; Golongan Penukar</span> — ini golongan bahan makanan penukar (DBMP) beserta nilai gizi standar per 1 porsinya.</p>
+<table class="ref">
+    <tr><th>Kolom</th><th>Keterangan</th></tr>
+    <tr><td>Nama Golongan</td><td>Mis. "Gol I &mdash; Karbohidrat".</td></tr>
+    <tr><td>Sub Golongan</td><td>Opsional, mis. "Rendah Lemak" untuk membedakan sub-kategori Lauk Hewani/Susu.</td></tr>
+    <tr><td>Label di Lembar Cetak</td><td>Nama yang tampil ke pasien, mis. "Makanan pokok", "Lauk hewani".</td></tr>
+    <tr><td>Energi / Protein / Lemak / Karbohidrat</td><td>Nilai gizi standar per 1 porsi penukar golongan ini.</td></tr>
+</table>
+<div class="box warn">Nilai gizi di sini mengikuti standar DBMP yang sudah dicocokkan dengan referensi dokter saat aplikasi dibangun. Kalau perlu dicek ulang atau dikoreksi sesuai pedoman resmi yang Anda pegang (Kemenkes/Persagi/AsDI atau lainnya), tinggal ubah langsung angkanya di sini — semua modul lain otomatis ikut memakai nilai yang sudah dikoreksi.</div>
+
+<h3>6.2 Bahan Makanan</h3>
+<p><span class="menu-path">Master Data &rarr; Bahan Makanan</span> — daftar contoh makanan konkret di bawah tiap golongan (mis. "Nasi putih" di bawah Golongan I).</p>
+<p>Cara menambah bahan makanan baru:</p>
+<ol class="steps">
+    <li>Klik <b>+ Tambah Bahan Makanan</b>.</li>
+    <li>Pilih <span class="field">Golongan</span> yang paling sesuai komposisi gizinya.</li>
+    <li>Isi <span class="field">Nama Bahan</span>.</li>
+    <li>Isi <span class="field">Berat (gram) / porsi</span> — berapa gram bahan ini setara 1 porsi penukar golongannya.</li>
+    <li>Isi <span class="field">Jumlah URT / porsi</span> dan <span class="field">Satuan URT</span> — takaran rumah tangga, mis. "6" &amp; "sendok makan", atau "0,5" &amp; "gelas".</li>
+    <li><span class="field">Khusus Waktu Makan</span> — <b>kosongkan</b> supaya bahan ini muncul di semua waktu makan (termasuk selingan). Kalau bahan ini hanya cocok untuk waktu makan tertentu (misalnya bahan mentah yang harus dimasak dulu, sebaiknya tidak disarankan sebagai camilan), centang hanya waktu makan utama yang sesuai.</li>
+    <li>Klik <b>Simpan</b>.</li>
+</ol>
+<div class="box tip">Bahan makanan baru otomatis muncul sebagai pilihan di dropdown Food Recall <i>dan</i> ikut dipertimbangkan sebagai alternatif bahan di lembar cetak Perencanaan Menu — tidak perlu diatur dua kali.</div>
+
+<h3>6.3 Waktu Makan</h3>
+<p><span class="menu-path">Master Data &rarr; Waktu Makan</span> — daftar slot waktu makan (Sarapan, Selingan Pagi, dst.) yang dipakai di Langkah 2 Perencanaan Menu.</p>
+<table class="ref">
+    <tr><th>Kolom</th><th>Keterangan</th></tr>
+    <tr><td>Nama Waktu Makan</td><td>Mis. "Sarapan".</td></tr>
+    <tr><td>Jam</td><td>Mis. "07.00 - 08.00".</td></tr>
+    <tr><td>Tipe</td><td><b>Makan Utama</b> (ditampilkan per golongan di lembar cetak) atau <b>Selingan</b> (digabung jadi satu baris "Camilan").</td></tr>
+    <tr><td>Persen Default</td><td>Persentase energi default saat waktu makan ini dipakai di rencana baru — masih bisa diubah per rencana di Langkah 2.</td></tr>
+</table>
+<div class="box warn">Kalau ada waktu makan yang sudah tidak dipakai lagi, lebih baik dinonaktifkan (klik badge Aktif) daripada dihapus — supaya rencana-rencana lama yang sudah memakainya tidak terganggu.</div>
+
+<h3>6.4 Standar Kalori</h3>
+<p><span class="menu-path">Master Data &rarr; Standar Kalori</span> — paket target gizi siap pakai (mis. "AKG 2019 &mdash; Perempuan 19-29 th", "Paket RS 1500 kkal") yang bisa dipilih langsung di Langkah 1 Perencanaan Menu untuk mengisi otomatis Kalori/Protein/Lemak/Karbohidrat.</p>
+
+<h3>6.5 Edukasi &amp; Ide Masakan</h3>
+<p><span class="menu-path">Master Data &rarr; Edukasi</span> — kalimat edukasi gizi yang dikelompokkan per <span class="field">Kelompok</span> (mis. "Umum", "Diabetes Melitus", "Hipertensi") dan otomatis disarankan sesuai diagnosis pasien di lembar cetak.</p>
+<p><span class="menu-path">Master Data &rarr; Ide Masakan</span> — contoh menu masakan per waktu makan (mis. "Nasi + Tumis teri nasi + Telur orak-arik + Sayur daun katuk + Semangka" untuk Sarapan) yang tampil sebagai inspirasi di lembar cetak.</p>
+
+<h3>6.6 Template Porsi</h3>
+<p><span class="menu-path">Master Data &rarr; Template Porsi</span> — pola pembagian Total Porsi per golongan yang sudah disiapkan, untuk dipakai cepat di Langkah 3 Perencanaan Menu (lihat 4.3).</p>
+<ol class="steps">
+    <li>Klik <b>+ Tambah Template</b>.</li>
+    <li>Isi <span class="field">Nama Template</span> (mis. "Template 1500 kkal") dan <span class="field">Kalori Acuan</span> (opsional, sekadar label).</li>
+    <li>Isi <span class="field">Jumlah Porsi per Golongan</span> — cukup isi golongan yang relevan, kosongkan sisanya.</li>
+    <li>Simpan.</li>
+</ol>
+<p>Setelah dipilih di wizard, isian porsinya tetap bisa diedit manual lagi sebelum disimpan.</p>
+
+<!-- ============ 7. PENGATURAN ============ -->
+<div class="page-break"></div>
+<div class="chapter-head"><div class="no">Bab 7</div><div class="title">Pengaturan</div></div>
+
+<h3>7.1 Identitas Dokter</h3>
+<p><span class="menu-path">Pengaturan</span> — isi <span class="field">Nama Dokter</span>, <span class="field">Gelar/Subtitle</span>, dan <span class="field">Teks Default Cairan</span>. Nama &amp; gelar akan tampil di kepala setiap lembar cetak Saran Makan.</p>
+
+<h3>7.2 Kategori BMI</h3>
+<p>Di halaman yang sama, ada kartu <b>Kategori BMI</b> untuk mengatur sendiri batas &amp; label kategori BMI (lihat juga 3.2):</p>
+<ol class="steps">
+    <li>Klik <b>+ Tambah Kategori</b>.</li>
+    <li>Isi <span class="field">Batas Atas BMI</span> — nilai BMI di bawah angka ini akan masuk kategori tersebut. <b>Kosongkan</b> untuk kategori paling tinggi (berlaku untuk BMI di atas semua batas lain).</li>
+    <li>Isi <span class="field">Label Kategori</span> (mis. "Obesitas I").</li>
+    <li>Urutkan dari BMI terendah ke tertinggi menggunakan tombol &uarr;/&darr; kalau perlu.</li>
+</ol>
+<div class="box tip">Perubahan di sini langsung berlaku ke seluruh aplikasi — kategori BMI pasien di halaman Pasien, di wizard Perencanaan, dan di lembar cetak semuanya membaca dari data yang sama ini.</div>
+
+<h3>7.3 Lokasi Praktik</h3>
+<p>Kartu <b>Lokasi Praktik</b> — daftar tempat praktik dokter (nama, alamat, jadwal) yang tampil di bagian footer lembar cetak Saran Makan. Bisa lebih dari satu lokasi.</p>
+
+<!-- ============ 8. USER & ROLE ============ -->
+<div class="page-break"></div>
+<div class="chapter-head"><div class="no">Bab 8</div><div class="title">Kelola User &amp; Role (Khusus Admin)</div></div>
+
+<p>Dua menu ini hanya tampil untuk akun dengan role <b>Admin</b>.</p>
+
+<h4>Kelola User</h4>
+<p>Menambah/mengubah akun pengguna aplikasi:</p>
+<table class="ref">
+    <tr><th>Aksi</th><th>Keterangan</th></tr>
+    <tr><td>Tambah User</td><td>Isi Nama, Username, Role, dan Password awal.</td></tr>
+    <tr><td>Ubah User</td><td>Bisa mengubah Nama, Username, dan Role (password tidak diubah di sini).</td></tr>
+    <tr><td>Reset Password</td><td>Admin bisa mengatur ulang password user lain tanpa perlu tahu password lamanya.</td></tr>
+    <tr><td>Aktif/Nonaktif</td><td>User nonaktif tidak bisa login. Tidak berlaku untuk akun sendiri, dan Admin aktif terakhir tidak bisa dinonaktifkan.</td></tr>
+    <tr><td>Hapus</td><td>Tidak bisa menghapus akun sendiri atau Admin aktif terakhir.</td></tr>
+</table>
+
+<h4>Kelola Role</h4>
+<p>Role menentukan menu apa saja yang bisa diakses seorang user. Role <b>Admin</b> adalah role bawaan yang otomatis punya akses penuh ke semua menu dan tidak bisa diubah/dihapus.</p>
+<p>Untuk role lain, hak akses diatur lewat centang per modul:</p>
+<table class="ref">
+    <tr><th>Modul yang bisa dicentang</th></tr>
+    <tr><td>Pasien</td></tr>
+    <tr><td>Perencanaan Menu &amp; Riwayat</td></tr>
+    <tr><td>Food Recall 24 Jam</td></tr>
+    <tr><td>Master Data</td></tr>
+    <tr><td>Pengaturan</td></tr>
+</table>
+<div class="box warn">Menu "Kelola User" dan "Kelola Role" tidak bisa diberikan ke role selain Admin — keduanya memang dikhususkan untuk Admin bawaan demi keamanan.</div>
+
+<!-- ============ 9. FAQ ============ -->
+<div class="page-break"></div>
+<div class="chapter-head"><div class="no">Bab 9</div><div class="title">Tanya Jawab &amp; Hal yang Perlu Diperhatikan</div></div>
+<p>Bagian ini merangkum pertanyaan-pertanyaan yang paling sering muncul seputar cara kerja aplikasi.</p>
+
+<div class="faq-q">Kenapa kategori BMI di aplikasi berbeda dari yang saya kenal (standar WHO umum)?</div>
+<div class="faq-a">Karena aplikasi memakai standar <b>Asia Pasifik</b> secara default, yang memang lebih ketat/sesuai untuk risiko kesehatan orang Indonesia dibanding standar dunia (WHO umum). Kalau Anda lebih ingin memakai standar lain, tinggal ubah sendiri lewat <span class="menu-path">Pengaturan &rarr; Kategori BMI</span> (lihat 7.2) — tidak dikunci ke satu standar tertentu.</div>
+
+<div class="faq-q">Kenapa Lemak diisi dalam persen, bukan gram, di Langkah 1 Perencanaan?</div>
+<div class="faq-a">Supaya sesuai cara hitung yang biasa dipakai: tentukan dulu persentase energi dari lemak, baru Karbohidrat mengikuti otomatis sebagai sisa energi. Protein tetap diisi dalam gram seperti biasa.</div>
+
+<div class="faq-q">Kalau pasien makan sesuatu yang tidak ada di daftar bahan (misalnya jajanan tradisional), bagaimana mencatatnya?</div>
+<div class="faq-a">Gunakan tombol <b>Input Manual</b> di form Food Recall (lihat 5.2) untuk pencatatan sekali pakai, atau tambahkan permanen lewat <span class="menu-path">Master Data &rarr; Bahan Makanan</span> (lihat 6.2) kalau makanan itu akan sering dicatat berulang.</div>
+
+<div class="faq-q">Kenapa golongan "Gula" dipisah dari "Buah"?</div>
+<div class="faq-a">Karena secara klinis keduanya perlu diperlakukan berbeda, terutama untuk pasien Diabetes Melitus — boleh makan buah, tapi gula murni (gula pasir, madu, selai) perlu dibatasi lebih ketat dan diatur porsinya secara terpisah.</div>
+
+<div class="faq-q">Kenapa bahan seperti daging ayam mentah/udang segar sempat muncul sebagai usulan "Camilan"?</div>
+<div class="faq-a">Sebelumnya bahan-bahan Lauk Hewani mentah tidak dibatasi waktu makannya, jadi ikut muncul di jam Selingan. Ini sudah diperbaiki — bahan mentah tersebut sekarang hanya disarankan untuk waktu makan utama (Sarapan/Siang/Malam).</div>
+
+<div class="faq-q">Kalau persen sebuah waktu makan di Langkah 2 sudah 0%, kenapa dulu masih bisa muncul porsi makanan di sana saat dicetak?</div>
+<div class="faq-a">Ini bug yang sudah diperbaiki dari dua sisi: (1) kolom porsi manual di waktu makan berpersen 0% sekarang otomatis terkunci, tidak bisa diisi apa pun; (2) fitur pembagian otomatis "Total Porsi" juga sudah diperbaiki agar sisa pembulatan tidak lagi jatuh ke waktu makan yang persennya 0%. Jadi sekarang, 0% persen dipastikan selalu 0 porsi juga.</div>
+
+<div class="faq-q">Kenapa kadang muncul halaman "Page Expired" saat logout?</div>
+<div class="faq-a">Ini terjadi kalau akun yang sama login dari tab/perangkat lain sementara tab lama masih terbuka — begitu login baru terjadi, sesi yang lama otomatis berakhir. Sekarang sudah diperbaiki: alih-alih halaman "Page Expired" yang membingungkan, aplikasi otomatis mengarahkan ke halaman login dengan pesan "Sesi Anda sudah berakhir. Silakan login kembali."</div>
+
+<div class="faq-q">Dari mana asal nilai gizi standar (mis. 1 porsi nasi = 100 g = 175 kkal)?</div>
+<div class="faq-a">Nilai-nilai itu mengikuti standar <b>DBMP (Daftar Bahan Makanan Penukar)</b> yang umum dipakai ahli gizi Indonesia, dan sudah dicocokkan dengan referensi dokter saat aplikasi ini dibangun. Nilainya tidak tertanam di kode program — bisa dilihat dan dikoreksi sendiri kapan saja lewat <span class="menu-path">Master Data &rarr; Golongan Penukar</span> (lihat 6.1) kalau ada yang perlu disesuaikan dengan pedoman resmi yang Anda pegang.</div>
+
+<div class="faq-q">Kenapa urutan kategori (Lauk Hewani, Makanan Pokok, dst.) di lembar cetak kadang tidak berurutan rapi?</div>
+<div class="faq-a">Urutan tampil mengikuti kolom "Urutan" di <span class="menu-path">Master Data &rarr; Golongan Penukar</span>, yang bisa saja tergeser kalau pernah diatur ulang lewat tombol naik/turun. Urutan yang benar (Makanan pokok &rarr; Lauk hewani &rarr; Lauk nabati &rarr; Sayur &rarr; Buah &rarr; Gula &rarr; Susu &rarr; Minyak &rarr; Lainnya) sudah dirapikan — kalau suatu saat bergeser lagi, bisa dirapikan ulang sendiri lewat tombol &uarr;/&darr; di halaman itu.</div>
+
+<div class="footer-note">NutriMenu &mdash; Buku Panduan Penggunaan. Dokumen ini akan terus diperbarui seiring revisi aplikasi.</div>
+
+</body>
+</html>
