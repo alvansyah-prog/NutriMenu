@@ -63,6 +63,8 @@
         })),
         porsi: NM.prefill?.porsi ? JSON.parse(JSON.stringify(NM.prefill.porsi)) : {},
         totalPorsi: {},
+        templateSelectedId: null,
+        templateSource: null, // 'auto' | 'manual'
     };
 
     // Slot dengan persen 0% tidak boleh punya porsi tersisa (mis. dari rencana lama
@@ -386,14 +388,30 @@
     }
 
     function onTemplateChange(templateId) {
+        state.templateSelectedId = templateId ? parseInt(templateId, 10) : null;
+        state.templateSource = 'manual';
+
         const t = (NM.templatePorsis || []).find(x => x.id == templateId);
-        if (!t) return;
+        if (!t) { renderStep3(); return; }
 
         Object.keys(t.porsi_per_golongan || {}).forEach(golonganId => {
             applyTotalPorsi(golonganId, t.porsi_per_golongan[golonganId]);
         });
 
         renderStep3();
+    }
+
+    // Template Porsi dengan kalori_acuan PALING DEKAT dengan target kalori pasien.
+    function findNearestTemplate(kalori) {
+        const list = (NM.templatePorsis || []).filter(t => t.aktif !== false && t.kalori_acuan);
+        if (!list.length || !kalori) return null;
+
+        let best = null, bestDiff = Infinity;
+        list.forEach(t => {
+            const diff = Math.abs(t.kalori_acuan - kalori);
+            if (diff < bestDiff) { bestDiff = diff; best = t; }
+        });
+        return best;
     }
 
     function onPorsiChange(golonganId, slotIndex, value) {
@@ -411,6 +429,37 @@
 
     function renderStep3() {
         const cols = state.slots;
+        const kalori = num(state.kalori);
+
+        // Kalau porsi belum pernah diisi sama sekali (rencana baru, belum pilih
+        // template manual), otomatis pakai Template Porsi dengan kalori_acuan
+        // paling dekat dengan target kalori pasien — tetap bisa diganti/dikoreksi
+        // manual sesudahnya lewat dropdown atau sel per golongan.
+        if (Object.keys(state.porsi).length === 0 && !state.templateSelectedId) {
+            const nearest = findNearestTemplate(kalori);
+            if (nearest) {
+                Object.keys(nearest.porsi_per_golongan || {}).forEach(golonganId => {
+                    applyTotalPorsi(golonganId, nearest.porsi_per_golongan[golonganId]);
+                });
+                state.templateSelectedId = nearest.id;
+                state.templateSource = 'auto';
+            }
+        }
+
+        const templateAktif = (NM.templatePorsis || []).find(t => t.id == state.templateSelectedId);
+        let templateNotice = '';
+        if (templateAktif && state.templateSource === 'auto') {
+            const persis = num(templateAktif.kalori_acuan) === kalori;
+            const isDraft = /contoh/i.test(templateAktif.nama || '');
+            templateNotice = `
+                <div class="info-box" style="${isDraft ? 'background:#fdecea;' : ''}">
+                    <b>${isDraft ? '⚠️ ' : ''}Porsi otomatis dipakai dari template: ${templateAktif.nama}</b>
+                    (kalori acuan ${templateAktif.kalori_acuan} kkal${persis ? '' : `, terdekat dari target ${fmt1(kalori)} kkal`}).
+                    ${isDraft
+                        ? 'Template ini masih berupa CONTOH/draft, belum berdasarkan acuan resmi — wajib dicek dan disesuaikan sebelum dipakai ke pasien.'
+                        : 'Silakan cek kembali; angka porsi di bawah tetap bisa dikoreksi manual per golongan/per sel, atau ganti template lewat dropdown.'}
+                </div>`;
+        }
 
         let thead = '<tr><th class="row-label">Golongan</th><th>Total Porsi</th>' +
             cols.map(s => `<th>${s.nama}<br><span style="font-weight:400;">${s.jam ?? ''}</span></th>`).join('') +
@@ -504,9 +553,10 @@
         </tr>`;
 
         const templateOptions = `<option value="">-- pilih template (opsional) --</option>` +
-            (NM.templatePorsis || []).map(t => `<option value="${t.id}">${t.nama}${t.kalori_acuan ? ' — ' + t.kalori_acuan + ' kkal' : ''}</option>`).join('');
+            (NM.templatePorsis || []).map(t => `<option value="${t.id}" ${t.id == state.templateSelectedId ? 'selected' : ''}>${t.nama}${t.kalori_acuan ? ' — ' + t.kalori_acuan + ' kkal' : ''}</option>`).join('');
 
         document.getElementById('step3').innerHTML = `
+            ${templateNotice}
             <div class="form-group" style="max-width:360px;">
                 <label>Pakai Template Porsi</label>
                 <select class="form-control" id="f_templatePorsi" onchange="onTemplateChange(this.value)">${templateOptions}</select>
