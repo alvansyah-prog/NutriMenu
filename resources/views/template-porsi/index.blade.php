@@ -10,6 +10,8 @@
         </div>
         <div class="form-hint" style="margin-bottom:14px;">
             Template ini bisa dipakai di Langkah 3 wizard Perencanaan Menu untuk mengisi Total Porsi tiap golongan secara otomatis.
+            Template tanpa <b>Kategori</b> (kategori kosong / "Umum") akan otomatis dipilih sistem berdasarkan kalori terdekat.
+            Template dengan Kategori tertentu (mis. "Diabetes Melitus", "Ginjal") <b>tidak pernah dipilih otomatis</b> — hanya dipakai kalau dipilih manual lewat dropdown di wizard, supaya tidak salah pasang ke pasien yang diagnosisnya berbeda.
         </div>
 
         @if ($templates->isEmpty())
@@ -20,6 +22,7 @@
                     <tr>
                         <th>Nama Template</th>
                         <th>Kalori Acuan</th>
+                        <th>Kategori</th>
                         <th>Golongan Terisi</th>
                         <th style="width:70px;">Aktif</th>
                         <th style="width:160px;">Aksi</th>
@@ -30,6 +33,13 @@
                         <tr>
                             <td>{{ $template->nama }}</td>
                             <td>{{ $template->kalori_acuan ? number_format($template->kalori_acuan, 0).' kkal' : '-' }}</td>
+                            <td>
+                                @if ($template->kategori)
+                                    <span class="badge badge-gray">{{ $template->kategori }}</span>
+                                @else
+                                    <span class="badge badge-green">Umum (otomatis)</span>
+                                @endif
+                            </td>
                             <td>{{ count($template->porsi_per_golongan ?? []) }} golongan</td>
                             <td>
                                 <form method="POST" action="{{ route('template-porsi.toggle', $template) }}">
@@ -70,6 +80,11 @@
                     <div class="form-group">
                         <label>Kalori Acuan (opsional)</label>
                         <input type="number" step="1" class="form-control" name="kalori_acuan" id="t_kalori_acuan" placeholder="mis. 1500">
+                    </div>
+                    <div class="form-group">
+                        <label>Kategori/Diagnosis (opsional)</label>
+                        <input type="text" class="form-control" name="kategori" id="t_kategori" placeholder="mis. Diabetes Melitus">
+                        <div class="form-hint">Kosongkan untuk template umum (bisa dipilih otomatis oleh sistem). Diisi kalau template ini khusus untuk diagnosis tertentu — jadi tidak akan pernah dipasang otomatis, harus dipilih manual di wizard.</div>
                     </div>
                 </div>
 
@@ -120,6 +135,7 @@
                 document.getElementById('templateMethod').value = 'PATCH';
                 document.getElementById('t_nama').value = item.nama ?? '';
                 document.getElementById('t_kalori_acuan').value = item.kalori_acuan ?? '';
+                document.getElementById('t_kategori').value = item.kategori ?? '';
                 document.getElementById('t_aktif').checked = !!item.aktif;
 
                 const porsi = item.porsi_per_golongan || {};

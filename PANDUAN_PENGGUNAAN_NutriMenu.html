@@ -295,7 +295,7 @@
 <p>Di sinilah target gizi &amp; pembagian kalori diterjemahkan jadi porsi makanan penukar per golongan, per waktu makan.</p>
 <ol class="steps">
     <li>Kolom <span class="field">Total Porsi</span> tiap golongan <b>otomatis langsung terisi</b> begitu Langkah 3 dibuka — aplikasi memilih sendiri <span class="field">Template Porsi</span> (lihat 6.6) yang <span class="field">Kalori Acuan</span>-nya paling dekat dengan target Kalori di Langkah 1, lalu membagi porsinya ke tiap waktu makan secara proporsional sesuai persen di Langkah 2 (dibulatkan ke kelipatan 0,5 porsi). Muncul kotak keterangan di atas tabel yang menyebutkan template mana yang dipakai.</li>
-    <li>Kalau mau pakai template lain, pilih sendiri dari dropdown <span class="field">Pakai Template Porsi</span> — begitu dipilih manual, template ini yang dipakai seterusnya untuk rencana ini (tidak akan diganti otomatis lagi walau target kalori di Langkah 1 diubah-ubah).</li>
+    <li>Kalau mau pakai template lain — <b>termasuk template khusus diagnosis</b> seperti "Diabetes Melitus" atau "Ginjal" (lihat 6.6), yang memang tidak pernah dipasang otomatis — pilih sendiri dari dropdown <span class="field">Pakai Template Porsi</span>. Begitu dipilih manual, template ini yang dipakai seterusnya untuk rencana ini (tidak akan diganti otomatis lagi walau target kalori di Langkah 1 diubah-ubah).</li>
     <li>Kalau perlu koreksi, tinggal klik langsung kolom <span class="field">Total Porsi</span> atau kolom porsi di bawah waktu makan tertentu dan ubah angkanya — baik hasil isian otomatis maupun template manual tetap bisa dikoreksi bebas.</li>
     <li>Kolom paling kanan menampilkan ringkasan Energi/Protein/Lemak/Karbohidrat total, dan baris paling bawah membandingkannya dengan target dari Langkah 1 (hijau = sudah dekat target, merah = masih jauh).</li>
     <li>Klik <b>Simpan</b>.</li>
@@ -420,10 +420,12 @@
 <ol class="steps">
     <li>Klik <b>+ Tambah Template</b>.</li>
     <li>Isi <span class="field">Nama Template</span> (mis. "Template 1500 kkal") dan <span class="field">Kalori Acuan</span>.</li>
+    <li>Isi <span class="field">Kategori/Diagnosis</span> — <b>kosongkan</b> kalau template ini berlaku umum, atau isi (mis. "Diabetes Melitus", "Ginjal") kalau khusus untuk diagnosis tertentu.</li>
     <li>Isi <span class="field">Jumlah Porsi per Golongan</span> — cukup isi golongan yang relevan, kosongkan sisanya.</li>
     <li>Simpan.</li>
 </ol>
-<div class="box warn"><b>Kalori Acuan bukan sekadar label</b> — nilai ini yang dipakai wizard untuk memilih template secara otomatis. Begitu nutrisionis mengisi target kalori pasien di Langkah 1, sistem otomatis memasang Template Porsi yang <span class="field">Kalori Acuan</span>-nya <b>paling dekat</b> dengan target tersebut. Semakin lengkap tingkat kalori yang dibuatkan templatenya (mis. 1200, 1300, 1500, 1700, 1900, 2100, 2300, 2500 kkal), semakin akurat juga pilihan otomatisnya untuk tiap pasien.</div>
+<div class="box warn"><b>Kalori Acuan bukan sekadar label</b> — nilai ini yang dipakai wizard untuk memilih template secara otomatis. Begitu nutrisionis mengisi target kalori pasien di Langkah 1, sistem otomatis memasang Template Porsi <b>berkategori Umum</b> (kategori kosong) yang <span class="field">Kalori Acuan</span>-nya <b>paling dekat</b> dengan target tersebut. Semakin lengkap tingkat kalori yang dibuatkan templatenya (mis. 1200, 1300, 1500, 1700, 1900, 2100, 2300, 2500 kkal), semakin akurat juga pilihan otomatisnya untuk tiap pasien.</div>
+<div class="box warn"><b>Kenapa perlu kolom Kategori/Diagnosis?</b> Karena distribusi porsi yang tepat bisa berbeda tergantung diagnosis pasien (mis. Diabetes Melitus perlu batasi Gula/Karbohidrat lebih ketat, Ginjal perlu batasi Protein) &mdash; bukan cuma soal total kalori. Sistem tidak bisa menebak diagnosis pasien secara otomatis, jadi template yang diberi Kategori/Diagnosis <b>sengaja tidak pernah dipasang otomatis</b>. Template semacam ini hanya akan dipakai kalau nutrisionis memilihnya sendiri lewat dropdown <span class="field">Pakai Template Porsi</span> di Langkah 3 &mdash; supaya tidak ada risiko template diagnosis tertentu salah terpasang ke pasien lain.</div>
 <p>Di wizard, isian porsi hasil template (otomatis maupun yang dipilih manual dari dropdown) tetap bisa diedit manual lagi sebelum disimpan.</p>
 
 <!-- ============ 7. PENGATURAN ============ -->

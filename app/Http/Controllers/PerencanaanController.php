@@ -49,7 +49,7 @@ class PerencanaanController extends Controller
         );
 
         $templatePorsis = TemplatePorsi::query()->where('aktif', true)->orderBy('urutan')->get(
-            ['id', 'nama', 'kalori_acuan', 'porsi_per_golongan']
+            ['id', 'nama', 'kalori_acuan', 'kategori', 'porsi_per_golongan']
         );
 
         $prefill = null;

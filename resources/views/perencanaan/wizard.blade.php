@@ -420,8 +420,13 @@
     }
 
     // Template Porsi dengan kalori_acuan PALING DEKAT dengan target kalori pasien.
+    // Template yang punya Kategori/Diagnosis (mis. "Diabetes Melitus", "Ginjal")
+    // SENGAJA tidak ikut dicalonkan di sini — template semacam itu cuma boleh
+    // dipasang lewat pilihan manual di dropdown, supaya tidak salah terpasang
+    // otomatis ke pasien dengan diagnosis berbeda. Hanya template "Umum" (kategori
+    // kosong) yang boleh dipasang otomatis.
     function findNearestTemplate(kalori) {
-        const list = (NM.templatePorsis || []).filter(t => t.aktif !== false && t.kalori_acuan);
+        const list = (NM.templatePorsis || []).filter(t => t.aktif !== false && t.kalori_acuan && !t.kategori);
         if (!list.length || !kalori) return null;
 
         let best = null, bestDiff = Infinity;
@@ -585,7 +590,7 @@
         </tr>`;
 
         const templateOptions = `<option value="">-- pilih template (opsional) --</option>` +
-            (NM.templatePorsis || []).map(t => `<option value="${t.id}" ${t.id == state.templateSelectedId ? 'selected' : ''}>${t.nama}${t.kalori_acuan ? ' — ' + t.kalori_acuan + ' kkal' : ''}</option>`).join('');
+            (NM.templatePorsis || []).map(t => `<option value="${t.id}" ${t.id == state.templateSelectedId ? 'selected' : ''}>${t.nama}${t.kalori_acuan ? ' — ' + t.kalori_acuan + ' kkal' : ''}${t.kategori ? ' [' + t.kategori + ']' : ''}</option>`).join('');
 
         document.getElementById('step3').innerHTML = `
             ${templateNotice}

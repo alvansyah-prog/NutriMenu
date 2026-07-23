@@ -55,6 +55,7 @@ class TemplatePorsiController extends Controller
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:255'],
             'kalori_acuan' => ['nullable', 'integer', 'min:0'],
+            'kategori' => ['nullable', 'string', 'max:100'],
             'urutan' => ['nullable', 'integer'],
             'porsi' => ['nullable', 'array'],
             'porsi.*' => ['nullable', 'numeric', 'min:0'],
@@ -70,6 +71,7 @@ class TemplatePorsiController extends Controller
         return [
             'nama' => $validated['nama'],
             'kalori_acuan' => $validated['kalori_acuan'] ?? null,
+            'kategori' => $validated['kategori'] ?? null,
             'porsi_per_golongan' => $porsiPerGolongan,
             'urutan' => $validated['urutan'] ?? 0,
             'aktif' => $request->boolean('aktif'),
