@@ -2,8 +2,10 @@
 
 use App\Models\Bahan;
 use App\Models\Edukasi;
+use App\Models\FaktorStres;
 use App\Models\Golongan;
 use App\Models\IdeMasakan;
+use App\Models\KategoriDiagnosisGizi;
 use App\Models\StandarKalori;
 use App\Models\WaktuMakan;
 
@@ -113,6 +115,39 @@ return [
                 ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
             ],
             'columns' => ['waktu_makan', 'teks'],
+        ],
+
+        'kategori-diagnosis-gizi' => [
+            'label' => 'Kategori Diagnosis Gizi',
+            'model' => KategoriDiagnosisGizi::class,
+            'order_by' => 'urutan',
+            'fields' => [
+                ['key' => 'nama', 'label' => 'Nama Kategori', 'type' => 'text', 'required' => true, 'placeholder' => 'mis. Gagal Ginjal dengan Hemodialisis'],
+                ['key' => 'basis_bb', 'label' => 'Basis Berat Badan', 'type' => 'select', 'required' => true, 'options' => [
+                    ['value' => 'aktual', 'label' => 'BB Aktual'],
+                    ['value' => 'ideal', 'label' => 'BB Ideal'],
+                    ['value' => 'adjusted', 'label' => 'BB Adjusted'],
+                ], 'hint' => 'Berat badan mana yang dipakai untuk kalikan faktor Protein per kgBB.'],
+                ['key' => 'protein_min', 'label' => 'Protein (g/kgBB) — batas bawah', 'type' => 'number', 'step' => '0.01', 'required' => true],
+                ['key' => 'protein_max', 'label' => 'Protein (g/kgBB) — batas atas', 'type' => 'number', 'step' => '0.01', 'required' => false, 'hint' => 'Kosongkan kalau nilainya tunggal (tidak berupa rentang).'],
+                ['key' => 'lemak_persen_min', 'label' => 'Lemak (%) — batas bawah', 'type' => 'number', 'step' => '1', 'required' => true],
+                ['key' => 'lemak_persen_max', 'label' => 'Lemak (%) — batas atas', 'type' => 'number', 'step' => '1', 'required' => false, 'hint' => 'Kosongkan kalau nilainya tunggal (tidak berupa rentang).'],
+                ['key' => 'catatan', 'label' => 'Catatan', 'type' => 'textarea', 'required' => false, 'placeholder' => 'mis. Karbohidrat mengikuti sisa energi'],
+                ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
+            ],
+            'columns' => ['nama', 'basis_bb', 'protein_min', 'protein_max', 'lemak_persen_min', 'lemak_persen_max'],
+        ],
+
+        'faktor-stres' => [
+            'label' => 'Faktor Stres/Aktivitas',
+            'model' => FaktorStres::class,
+            'order_by' => 'urutan',
+            'fields' => [
+                ['key' => 'nama', 'label' => 'Nama/Kondisi', 'type' => 'text', 'required' => true, 'placeholder' => 'mis. Aktivitas Sedang, Post-Operasi Mayor'],
+                ['key' => 'nilai', 'label' => 'Nilai Faktor', 'type' => 'number', 'step' => '0.01', 'required' => true, 'placeholder' => 'mis. 1.4'],
+                ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
+            ],
+            'columns' => ['nama', 'nilai'],
         ],
 
     ],

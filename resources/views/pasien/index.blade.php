@@ -23,6 +23,7 @@
                         <th>BB Ideal</th>
                         <th>BB Adjusted</th>
                         <th>Diagnosis</th>
+                        <th>Kategori Diagnosis Gizi</th>
                         <th style="width:260px;">Aksi</th>
                     </tr>
                 </thead>
@@ -44,6 +45,13 @@
                             <td>{{ $pasien->bb_ideal !== null ? number_format($pasien->bb_ideal, 1).' kg' : '-' }}</td>
                             <td>{{ $pasien->bb_adjusted !== null ? number_format($pasien->bb_adjusted, 1).' kg' : '-' }}</td>
                             <td>{{ $pasien->diagnosis ?? '-' }}</td>
+                            <td>
+                                @forelse ($pasien->kategoriDiagnosisGizis as $kategori)
+                                    <span class="badge badge-gray">{{ $kategori->nama }}</span>
+                                @empty
+                                    -
+                                @endforelse
+                            </td>
                             <td>
                                 <a href="{{ route('perencanaan.create', ['pasien_id' => $pasien->id]) }}" class="btn btn-sm">Buat Perencanaan</a>
                                 <button class="btn btn-outline btn-sm" onclick="openPasienModal({{ \Illuminate\Support\Js::from($pasien) }})">Ubah</button>
@@ -106,6 +114,21 @@
                 <div class="form-group">
                     <label>Diagnosis</label>
                     <input type="text" class="form-control" name="diagnosis" id="p_diagnosis" placeholder="mis. Diabetes Melitus Tipe 2">
+                </div>
+
+                <div class="form-group">
+                    <label>Kategori Diagnosis Gizi</label>
+                    <div id="p_kategori_diagnosis" style="display:flex;flex-wrap:wrap;gap:10px;padding:8px 0;">
+                        @forelse ($kategoriDiagnosisGizis as $kategori)
+                            <label class="checkbox-row" style="font-weight:400;font-size:13.5px;">
+                                <input type="checkbox" name="kategori_diagnosis_gizi_ids[]" value="{{ $kategori->id }}">
+                                {{ $kategori->nama }}
+                            </label>
+                        @empty
+                            <span class="form-hint">Belum ada Kategori Diagnosis Gizi — tambahkan dulu lewat Master Data &rarr; Kategori Diagnosis Gizi.</span>
+                        @endforelse
+                    </div>
+                    <div class="form-hint">Bisa dicentang lebih dari satu (mis. Diabetes Melitus + Gagal Ginjal) — dipakai sebagai rujukan otomatis Protein di wizard Perencanaan Menu.</div>
                 </div>
 
                 <div class="form-group">
@@ -184,6 +207,12 @@
                 document.getElementById('p_tb').value = item.tb ?? '';
                 document.getElementById('p_diagnosis').value = item.diagnosis ?? '';
                 document.getElementById('p_catatan').value = item.catatan ?? '';
+
+                const kategoriIds = (item.kategori_diagnosis_gizis || []).map(k => String(k.id));
+                document.querySelectorAll('#p_kategori_diagnosis input[type=checkbox]').forEach(cb => {
+                    cb.checked = kategoriIds.includes(cb.value);
+                });
+
                 hitungBmiLive();
             } else {
                 document.getElementById('pasienModalTitle').textContent = 'Tambah Pasien';

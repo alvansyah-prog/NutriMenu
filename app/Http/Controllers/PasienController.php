@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BmiKategori;
+use App\Models\KategoriDiagnosisGizi;
 use App\Models\Pasien;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,17 +13,19 @@ class PasienController extends Controller
 {
     public function index(): View
     {
-        $pasiens = Pasien::query()->latest()->get();
+        $pasiens = Pasien::query()->with('kategoriDiagnosisGizis')->latest()->get();
         $bmiKategoris = BmiKategori::urutTerurut();
+        $kategoriDiagnosisGizis = KategoriDiagnosisGizi::query()->where('aktif', true)->orderBy('urutan')->get();
 
-        return view('pasien.index', compact('pasiens', 'bmiKategoris'));
+        return view('pasien.index', compact('pasiens', 'bmiKategoris', 'kategoriDiagnosisGizis'));
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
 
-        Pasien::create($data);
+        $pasien = Pasien::create($data);
+        $pasien->kategoriDiagnosisGizis()->sync($request->input('kategori_diagnosis_gizi_ids', []));
 
         return back()->with('success', 'Data pasien berhasil ditambahkan.');
     }
@@ -32,6 +35,7 @@ class PasienController extends Controller
         $data = $this->validated($request);
 
         $pasien->update($data);
+        $pasien->kategoriDiagnosisGizis()->sync($request->input('kategori_diagnosis_gizi_ids', []));
 
         return back()->with('success', 'Data pasien berhasil diperbarui.');
     }
@@ -45,7 +49,7 @@ class PasienController extends Controller
 
     protected function validated(Request $request): array
     {
-        return $request->validate([
+        $validated = $request->validate([
             'nama' => ['required', 'string', 'max:255'],
             'usia' => ['required', 'integer', 'min:0', 'max:150'],
             'jenis_kelamin' => ['required', 'in:L,P'],
@@ -53,6 +57,14 @@ class PasienController extends Controller
             'tb' => ['nullable', 'numeric', 'min:0', 'max:300'],
             'diagnosis' => ['nullable', 'string', 'max:255'],
             'catatan' => ['nullable', 'string'],
+            'kategori_diagnosis_gizi_ids' => ['nullable', 'array'],
+            'kategori_diagnosis_gizi_ids.*' => ['integer', 'exists:kategori_diagnosis_gizis,id'],
         ]);
+
+        // Relasi many-to-many disimpan terpisah lewat sync() di store()/update(),
+        // bukan kolom asli tabel pasiens — jangan ikut dikirim ke Pasien::create()/update().
+        unset($validated['kategori_diagnosis_gizi_ids']);
+
+        return $validated;
     }
 }

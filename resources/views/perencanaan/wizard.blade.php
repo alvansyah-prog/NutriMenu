@@ -139,6 +139,8 @@
     function renderStep1() {
         const pasienOptions = NM.pasiens.map(p => `<option value="${p.id}" ${p.id === state.pasien_id ? 'selected' : ''}>${p.nama} (${p.usia} th, ${p.jenis_kelamin})</option>`).join('');
         const standarOptions = `<option value="">-- pilih standar (opsional) --</option>` + NM.standarKaloris.map(s => `<option value="${s.id}">${s.nama} — ${s.kalori} kkal</option>`).join('');
+        const faktorStresOptions = `<option value="">-- pilih faktor stres/aktivitas --</option>` +
+            (NM.faktorStres || []).map(f => `<option value="${f.id}">${f.nama} (${fmt2(f.nilai)})</option>`).join('');
         const lemakPersenAwal = state.lemak ? fmt1(lemakGramKePersen(state.lemak, state.kalori)) : '';
 
         document.getElementById('step1').innerHTML = `
@@ -147,10 +149,18 @@
                 <select class="form-control" id="f_pasien">${`<option value="">-- pilih pasien --</option>` + pasienOptions}</select>
             </div>
             <div id="pasienInfo"></div>
+            <div id="diagnosisGiziInfo"></div>
 
-            <div class="form-group">
-                <label>Ambil dari Standar Kalori</label>
-                <select class="form-control" id="f_standar">${standarOptions}</select>
+            <div class="form-row" style="align-items:flex-end;">
+                <div class="form-group">
+                    <label>Ambil dari Standar Kalori</label>
+                    <select class="form-control" id="f_standar">${standarOptions}</select>
+                </div>
+                <div class="form-group">
+                    <label>Atau Hitung dari Energi Basal &times; Faktor Stres</label>
+                    <select class="form-control" id="f_faktor_stres">${faktorStresOptions}</select>
+                    <div class="form-hint" id="energiBasalHint"></div>
+                </div>
             </div>
 
             <div class="form-row">
@@ -165,7 +175,7 @@
                 <div class="form-group">
                     <label>Lemak (% energi)</label>
                     <input type="number" step="0.1" class="form-control" id="f_lemak_persen" value="${lemakPersenAwal}" oninput="updateLemakKarboPreview()">
-                    <div class="form-hint" id="f_lemak_gram_hint"></div>
+                    <div class="form-hint" id="f_lemak_gram_hint">Umumnya 20-30% energi — bisa lebih rendah (&lt;20%) untuk kondisi yang perlu rendah lemak.</div>
                 </div>
                 <div class="form-group">
                     <label>Karbohidrat (otomatis, sisa energi)</label>
@@ -190,7 +200,7 @@
             </div>
         `;
 
-        document.getElementById('f_pasien').addEventListener('change', renderPasienInfo);
+        document.getElementById('f_pasien').addEventListener('change', onPasienChange);
         document.getElementById('f_standar').addEventListener('change', function () {
             const s = NM.standarKaloris.find(x => x.id == this.value);
             if (s) {
@@ -200,21 +210,109 @@
                 updateLemakKarboPreview();
             }
         });
+        document.getElementById('f_faktor_stres').addEventListener('change', function () {
+            const f = (NM.faktorStres || []).find(x => x.id == this.value);
+            const p = getPasienTerpilih();
+            if (f && p && p.energi_basal) {
+                document.getElementById('f_kalori').value = Math.round(p.energi_basal * f.nilai);
+                updateLemakKarboPreview();
+            }
+        });
 
         renderPasienInfo();
+        renderDiagnosisGiziInfo();
         updateLemakKarboPreview();
     }
 
-    function renderPasienInfo() {
+    function getPasienTerpilih() {
         const id = parseInt(document.getElementById('f_pasien').value, 10);
+        return NM.pasiens.find(x => x.id === id) || null;
+    }
+
+    function fmt2(n) { n = parseFloat(n); return isFinite(n) ? n.toFixed(2) : '0.00'; }
+
+    function onPasienChange() {
+        renderPasienInfo();
+        renderDiagnosisGiziInfo();
+    }
+
+    function renderPasienInfo() {
         const box = document.getElementById('pasienInfo');
-        const p = NM.pasiens.find(x => x.id === id);
+        const p = getPasienTerpilih();
+        const hint = document.getElementById('energiBasalHint');
+        if (hint) hint.textContent = (p && p.energi_basal) ? `Energi Basal (Harris-Benedict) pasien ini: ${fmt1(p.energi_basal)} kkal` : 'Pilih pasien dengan BB/TB/usia terisi untuk menampilkan Energi Basal.';
         if (!p || !p.bmi) { box.innerHTML = ''; return; }
         box.innerHTML = `<div class="info-box">
             <b>BMI:</b> ${fmt1(p.bmi)} (${p.bmi_kategori}) &nbsp;|&nbsp;
             <b>BB Ideal:</b> ${fmt1(p.bb_ideal)} kg &nbsp;|&nbsp;
             <b>BB Adjusted:</b> ${fmt1(p.bb_adjusted)} kg
         </div>`;
+    }
+
+    // Berat badan acuan sesuai basis yang ditentukan per Kategori Diagnosis Gizi.
+    function bbUntukBasis(p, basis) {
+        if (basis === 'ideal') return p.bb_ideal;
+        if (basis === 'adjusted') return p.bb_adjusted;
+        return p.bb;
+    }
+
+    function titikTengah(min, max) {
+        min = parseFloat(min);
+        max = parseFloat(max);
+        if (!isFinite(min)) return null;
+        return isFinite(max) ? (min + max) / 2 : min;
+    }
+
+    // Tampilkan rujukan Kategori Diagnosis Gizi milik pasien terpilih. Kalau cuma
+    // 1 kategori, Protein & Lemak (%) langsung disarankan otomatis (tetap bisa
+    // diedit manual). Kalau lebih dari 1 (kasus yang sering terjadi — pasien
+    // dengan diagnosis ganda), TIDAK ada saran otomatis sama sekali — hanya
+    // ditampilkan sebagai rujukan, nutrisionis yang menggabungkan sendiri
+    // angka finalnya sesuai penilaian klinis.
+    function renderDiagnosisGiziInfo() {
+        const box = document.getElementById('diagnosisGiziInfo');
+        const p = getPasienTerpilih();
+        const kategoriIds = p?.kategori_diagnosis_gizi_ids || [];
+        const daftar = (NM.kategoriDiagnosisGizis || []).filter(k => kategoriIds.includes(k.id));
+
+        if (!p || daftar.length === 0) { box.innerHTML = ''; return; }
+
+        const baris = daftar.map(k => {
+            const bb = bbUntukBasis(p, k.basis_bb);
+            const proteinTeks = k.protein_max ? `${fmt2(k.protein_min)}–${fmt2(k.protein_max)}` : fmt2(k.protein_min);
+            const lemakTeks = k.lemak_persen_max ? `${fmt1(k.lemak_persen_min)}–${fmt1(k.lemak_persen_max)}%` : `${fmt1(k.lemak_persen_min)}%`;
+            const basisLabel = k.basis_bb === 'ideal' ? 'BB Ideal' : (k.basis_bb === 'adjusted' ? 'BB Adjusted' : 'BB Aktual');
+            return `<div style="margin-top:6px;">
+                <b>${k.nama}</b> — Protein ${proteinTeks} g/kg${basisLabel} (${bb ? fmt1(bb) + ' kg' : '-'}), Lemak ${lemakTeks}
+                ${k.catatan ? `<br><span style="opacity:.8;">${k.catatan}</span>` : ''}
+            </div>`;
+        }).join('');
+
+        if (daftar.length === 1) {
+            const k = daftar[0];
+            const bb = bbUntukBasis(p, k.basis_bb);
+            const proteinSaran = bb ? titikTengah(k.protein_min, k.protein_max) * bb : null;
+            const lemakSaran = titikTengah(k.lemak_persen_min, k.lemak_persen_max);
+
+            if (proteinSaran !== null && !document.getElementById('f_protein').value) {
+                document.getElementById('f_protein').value = fmt1(proteinSaran);
+            }
+            if (lemakSaran !== null && !document.getElementById('f_lemak_persen').value) {
+                document.getElementById('f_lemak_persen').value = fmt1(lemakSaran);
+            }
+            updateLemakKarboPreview();
+
+            box.innerHTML = `<div class="info-box">
+                <b>Rujukan Diagnosis Gizi (1 diagnosis — Protein &amp; Lemak disarankan otomatis di bawah, tetap bisa diedit):</b>
+                ${baris}
+            </div>`;
+        } else {
+            box.innerHTML = `<div class="info-box" style="background:#fdecea;">
+                <b>⚠️ Pasien punya ${daftar.length} diagnosis sekaligus — TIDAK ada saran otomatis.</b>
+                Silakan tentukan sendiri Protein &amp; Lemak final berdasarkan rujukan tiap diagnosis berikut:
+                ${baris}
+            </div>`;
+        }
     }
 
     function saveStep1() {

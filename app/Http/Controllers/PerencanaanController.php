@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Edukasi;
+use App\Models\FaktorStres;
 use App\Models\Golongan;
 use App\Models\IdeMasakan;
+use App\Models\KategoriDiagnosisGizi;
 use App\Models\LokasiPraktik;
 use App\Models\Pasien;
 use App\Models\Pengaturan;
@@ -21,7 +23,7 @@ class PerencanaanController extends Controller
 {
     public function create(Request $request): View
     {
-        $pasiens = Pasien::query()->orderBy('nama')->get()->map(function (Pasien $p) {
+        $pasiens = Pasien::query()->with('kategoriDiagnosisGizis')->orderBy('nama')->get()->map(function (Pasien $p) {
             return [
                 'id' => $p->id,
                 'nama' => $p->nama,
@@ -33,6 +35,8 @@ class PerencanaanController extends Controller
                 'bmi_kategori' => $p->bmi_kategori,
                 'bb_ideal' => $p->bb_ideal,
                 'bb_adjusted' => $p->bb_adjusted,
+                'energi_basal' => $p->energi_basal,
+                'kategori_diagnosis_gizi_ids' => $p->kategoriDiagnosisGizis->pluck('id'),
             ];
         });
 
@@ -50,6 +54,14 @@ class PerencanaanController extends Controller
 
         $templatePorsis = TemplatePorsi::query()->where('aktif', true)->orderBy('urutan')->get(
             ['id', 'nama', 'kalori_acuan', 'kategori', 'porsi_per_golongan']
+        );
+
+        $kategoriDiagnosisGizis = KategoriDiagnosisGizi::query()->where('aktif', true)->orderBy('urutan')->get(
+            ['id', 'nama', 'basis_bb', 'protein_min', 'protein_max', 'lemak_persen_min', 'lemak_persen_max', 'catatan']
+        );
+
+        $faktorStres = FaktorStres::query()->where('aktif', true)->orderBy('urutan')->get(
+            ['id', 'nama', 'nilai']
         );
 
         $prefill = null;
@@ -75,6 +87,8 @@ class PerencanaanController extends Controller
             'waktuMakans' => $waktuMakans,
             'golongans' => $golongans,
             'templatePorsis' => $templatePorsis,
+            'kategoriDiagnosisGizis' => $kategoriDiagnosisGizis,
+            'faktorStres' => $faktorStres,
             'cairanDefault' => Pengaturan::get('cairan_default', '1,5-2 liter/hari'),
             'today' => now()->format('Y-m-d'),
             'preselectPasienId' => $request->filled('pasien_id') ? $request->integer('pasien_id') : null,

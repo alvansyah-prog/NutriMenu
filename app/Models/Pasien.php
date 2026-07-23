@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Pasien extends Model
@@ -21,6 +22,11 @@ class Pasien extends Model
     public function perencanaans(): HasMany
     {
         return $this->hasMany(Perencanaan::class);
+    }
+
+    public function kategoriDiagnosisGizis(): BelongsToMany
+    {
+        return $this->belongsToMany(KategoriDiagnosisGizi::class, 'pasien_kategori_diagnosis_gizi');
     }
 
     public function getBmiAttribute(): ?float
@@ -70,5 +76,22 @@ class Pasien extends Model
         }
 
         return round($bbi + 0.25 * ($this->bb - $bbi), 1);
+    }
+
+    // Energi Basal (Basal Energy Expenditure) — rumus Harris-Benedict (1919),
+    // memakai BB aktual (bukan BB Ideal/Adjusted) sesuai konvensi rumus aslinya.
+    public function getEnergiBasalAttribute(): ?float
+    {
+        if (!$this->bb || !$this->tb || !$this->usia) {
+            return null;
+        }
+
+        if ($this->jenis_kelamin === 'L') {
+            $bee = 66.5 + (13.75 * $this->bb) + (5.003 * $this->tb) - (6.775 * $this->usia);
+        } else {
+            $bee = 655.1 + (9.563 * $this->bb) + (1.850 * $this->tb) - (4.676 * $this->usia);
+        }
+
+        return round($bee, 1);
     }
 }

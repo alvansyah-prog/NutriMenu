@@ -80,6 +80,20 @@
                                         @case('waktu_makan')
                                             {{ $item->waktuMakan->nama ?? 'Semua waktu makan' }}
                                             @break
+                                        @case('basis_bb')
+                                            {{ ['aktual' => 'BB Aktual', 'ideal' => 'BB Ideal', 'adjusted' => 'BB Adjusted'][$item->basis_bb] ?? $item->basis_bb }}
+                                            @break
+                                        @case('protein_min')
+                                        @case('protein_max')
+                                            {{ $item->$col !== null ? number_format($item->$col, 2) : '-' }}
+                                            @break
+                                        @case('lemak_persen_min')
+                                        @case('lemak_persen_max')
+                                            {{ $item->$col !== null ? number_format($item->$col, 0).'%' : '-' }}
+                                            @break
+                                        @case('nilai')
+                                            {{ number_format($item->nilai, 2) }}
+                                            @break
                                         @default
                                             {{ $item->$col }}
                                     @endswitch

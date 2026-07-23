@@ -263,6 +263,8 @@
                         <a href="{{ route('master.index', 'edukasi') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'edukasi' ? 'active' : '' }}">📚 <span class="nav-text">Edukasi</span></a>
                         <a href="{{ route('master.index', 'ide-masakan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'ide-masakan' ? 'active' : '' }}">🍳 <span class="nav-text">Ide Masakan</span></a>
                         <a href="{{ route('template-porsi.index') }}" class="nav-link {{ request()->routeIs('template-porsi.*') ? 'active' : '' }}">📋 <span class="nav-text">Template Porsi</span></a>
+                        <a href="{{ route('master.index', 'kategori-diagnosis-gizi') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'kategori-diagnosis-gizi' ? 'active' : '' }}">🩺 <span class="nav-text">Kategori Diagnosis Gizi</span></a>
+                        <a href="{{ route('master.index', 'faktor-stres') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'faktor-stres' ? 'active' : '' }}">⚡ <span class="nav-text">Faktor Stres/Aktivitas</span></a>
                     </div>
                 </div>
             @endif
