@@ -74,7 +74,16 @@
             text-transform: uppercase;
             letter-spacing: .06em;
             opacity: .55;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            user-select: none;
         }
+        .nav-label:hover { opacity: .85; }
+        .nav-label .nav-caret { font-size: 9px; transition: transform .15s ease; }
+        .sidebar:not(.collapsed) .nav-group.closed .nav-sub { display: none; }
+        .sidebar:not(.collapsed) .nav-group.closed .nav-label .nav-caret { transform: rotate(-90deg); }
         .nav-link {
             display: flex;
             align-items: center;
@@ -241,20 +250,10 @@
             </div>
             <nav class="nav-group">
                 <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">📊 <span class="nav-text">Dashboard</span></a>
-                @if (auth()->user()->hasAccess('pasien'))
-                    <a href="{{ route('pasien.index') }}" class="nav-link {{ request()->routeIs('pasien.*') ? 'active' : '' }}">🧑‍🤝‍🧑 <span class="nav-text">Pasien</span></a>
-                @endif
-                @if (auth()->user()->hasAccess('perencanaan'))
-                    <a href="{{ route('perencanaan.create') }}" class="nav-link {{ request()->routeIs('perencanaan.create') || request()->routeIs('perencanaan.store') ? 'active' : '' }}">📝 <span class="nav-text">Perencanaan Menu</span></a>
-                    <a href="{{ route('riwayat.index') }}" class="nav-link {{ request()->routeIs('riwayat.*') || request()->routeIs('perencanaan.show') ? 'active' : '' }}">🕘 <span class="nav-text">Riwayat</span></a>
-                @endif
-                @if (auth()->user()->hasAccess('food-recall'))
-                    <a href="{{ route('food-recall.index') }}" class="nav-link {{ request()->routeIs('food-recall.*') ? 'active' : '' }}">🍽️ <span class="nav-text">Food Recall 24 Jam</span></a>
-                @endif
             </nav>
             @if (auth()->user()->hasAccess('master-data'))
-                <div class="nav-group">
-                    <div class="nav-label">Master Data</div>
+                <div class="nav-group" data-group-key="master-data">
+                    <div class="nav-label" onclick="toggleNavGroup(this)"><span>Master Data</span><span class="nav-caret">▾</span></div>
                     <div class="nav-sub">
                         <a href="{{ route('master.index', 'golongan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'golongan' ? 'active' : '' }}">🔄 <span class="nav-text">Golongan Penukar</span></a>
                         <a href="{{ route('master.index', 'bahan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'bahan' ? 'active' : '' }}">🍚 <span class="nav-text">Bahan Makanan</span></a>
@@ -265,6 +264,23 @@
                         <a href="{{ route('template-porsi.index') }}" class="nav-link {{ request()->routeIs('template-porsi.*') ? 'active' : '' }}">📋 <span class="nav-text">Template Porsi</span></a>
                         <a href="{{ route('master.index', 'kategori-diagnosis-gizi') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'kategori-diagnosis-gizi' ? 'active' : '' }}">🩺 <span class="nav-text">Kategori Diagnosis Gizi</span></a>
                         <a href="{{ route('master.index', 'faktor-stres') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'faktor-stres' ? 'active' : '' }}">⚡ <span class="nav-text">Faktor Stres/Aktivitas</span></a>
+                    </div>
+                </div>
+            @endif
+            @if (auth()->user()->hasAccess('pasien') || auth()->user()->hasAccess('perencanaan') || auth()->user()->hasAccess('food-recall'))
+                <div class="nav-group" data-group-key="pelayanan-pasien">
+                    <div class="nav-label" onclick="toggleNavGroup(this)"><span>Pelayanan Pasien</span><span class="nav-caret">▾</span></div>
+                    <div class="nav-sub">
+                        @if (auth()->user()->hasAccess('pasien'))
+                            <a href="{{ route('pasien.index') }}" class="nav-link {{ request()->routeIs('pasien.*') ? 'active' : '' }}">🧑‍🤝‍🧑 <span class="nav-text">Pasien</span></a>
+                        @endif
+                        @if (auth()->user()->hasAccess('perencanaan'))
+                            <a href="{{ route('perencanaan.create') }}" class="nav-link {{ request()->routeIs('perencanaan.create') || request()->routeIs('perencanaan.store') ? 'active' : '' }}">📝 <span class="nav-text">Perencanaan Menu</span></a>
+                            <a href="{{ route('riwayat.index') }}" class="nav-link {{ request()->routeIs('riwayat.*') || request()->routeIs('perencanaan.show') ? 'active' : '' }}">🕘 <span class="nav-text">Riwayat</span></a>
+                        @endif
+                        @if (auth()->user()->hasAccess('food-recall'))
+                            <a href="{{ route('food-recall.index') }}" class="nav-link {{ request()->routeIs('food-recall.*') ? 'active' : '' }}">🍽️ <span class="nav-text">Food Recall 24 Jam</span></a>
+                        @endif
                     </div>
                 </div>
             @endif
@@ -324,6 +340,23 @@
             document.getElementById('appSidebar').classList.toggle('collapsed', collapsed);
             try { localStorage.setItem('nutrimenu_sidebar_collapsed', collapsed ? '1' : '0'); } catch (e) {}
         }
+
+        function toggleNavGroup(labelEl) {
+            const group = labelEl.closest('.nav-group');
+            const closed = group.classList.toggle('closed');
+            try { localStorage.setItem('nutrimenu_navgroup_' + group.dataset.groupKey, closed ? '1' : '0'); } catch (e) {}
+        }
+
+        // Pulihkan status tutup/buka tiap grup — kecuali grup yang sedang berisi
+        // halaman aktif, itu selalu dipaksa terbuka supaya user tidak kebingungan
+        // sedang ada di mana.
+        document.querySelectorAll('.nav-group[data-group-key]').forEach(group => {
+            if (group.querySelector('.nav-link.active')) return;
+
+            let closed = false;
+            try { closed = localStorage.getItem('nutrimenu_navgroup_' + group.dataset.groupKey) === '1'; } catch (e) {}
+            if (closed) group.classList.add('closed');
+        });
     </script>
     @stack('scripts')
 </body>
