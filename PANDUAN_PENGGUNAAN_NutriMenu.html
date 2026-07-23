@@ -294,12 +294,14 @@
 <h3>4.3 Langkah 3 — Distribusi Porsi</h3>
 <p>Di sinilah target gizi &amp; pembagian kalori diterjemahkan jadi porsi makanan penukar per golongan, per waktu makan.</p>
 <ol class="steps">
-    <li><i>(Opsional)</i> Pilih <span class="field">Ambil dari Template Porsi</span> untuk mengisi otomatis kolom Total Porsi semua golongan sekaligus dari template yang sudah disiapkan (lihat 6.6).</li>
-    <li>Untuk tiap baris golongan (Makanan pokok, Lauk hewani, Lauk nabati, Sayur, Buah, Gula, Susu, Minyak, dst.), isi kolom <span class="field">Total Porsi</span> — aplikasi otomatis membagi jumlah ini ke tiap waktu makan secara proporsional sesuai persen di Langkah 2, dibulatkan ke kelipatan 0,5 porsi.</li>
-    <li>Kalau perlu koreksi manual per waktu makan tertentu, tinggal klik langsung kolom porsi di bawah waktu makan yang dimaksud dan ubah angkanya.</li>
+    <li>Kolom <span class="field">Total Porsi</span> tiap golongan <b>otomatis langsung terisi</b> begitu Langkah 3 dibuka — aplikasi memilih sendiri <span class="field">Template Porsi</span> (lihat 6.6) yang <span class="field">Kalori Acuan</span>-nya paling dekat dengan target Kalori di Langkah 1, lalu membagi porsinya ke tiap waktu makan secara proporsional sesuai persen di Langkah 2 (dibulatkan ke kelipatan 0,5 porsi). Muncul kotak keterangan di atas tabel yang menyebutkan template mana yang dipakai.</li>
+    <li>Kalau mau pakai template lain, pilih sendiri dari dropdown <span class="field">Pakai Template Porsi</span> — begitu dipilih manual, template ini yang dipakai seterusnya untuk rencana ini (tidak akan diganti otomatis lagi walau target kalori di Langkah 1 diubah-ubah).</li>
+    <li>Kalau perlu koreksi, tinggal klik langsung kolom <span class="field">Total Porsi</span> atau kolom porsi di bawah waktu makan tertentu dan ubah angkanya — baik hasil isian otomatis maupun template manual tetap bisa dikoreksi bebas.</li>
     <li>Kolom paling kanan menampilkan ringkasan Energi/Protein/Lemak/Karbohidrat total, dan baris paling bawah membandingkannya dengan target dari Langkah 1 (hijau = sudah dekat target, merah = masih jauh).</li>
     <li>Klik <b>Simpan</b>.</li>
 </ol>
+<div class="box warn"><b>Kalau kotak keterangan template menampilkan tanda &#9888; dan menyebut "CONTOH/draft"</b>, berarti belum ada Template Porsi resmi untuk tingkat kalori tersebut — sistem terpaksa memakai template contoh yang belum divalidasi. Porsinya wajib dicek ulang dan disesuaikan sebelum dipakai ke pasien. Begitu Template Porsi resmi untuk level kalori itu sudah dibuat (lihat 6.6), kotak peringatan ini otomatis tidak muncul lagi.</div>
+<div class="box tip"><b>Balik ke Langkah 1 lalu ganti target kalori?</b> Selama Anda belum pernah memilih Template Porsi secara manual dari dropdown, Total Porsi di Langkah 3 akan otomatis menyesuaikan lagi ke template yang paling dekat dengan target kalori yang baru.</div>
 <div class="box tip"><b>Urutan golongan di tabel ini</b> mengikuti urutan yang diatur di <span class="menu-path">Master Data &rarr; Golongan Penukar</span> — Makanan pokok selalu di atas, diikuti Lauk hewani, Lauk nabati, Sayur, Buah, Gula, Susu, dan Minyak.</div>
 <div class="box tip"><b>Kenapa golongan "Gula" terpisah dari "Buah"?</b> Karena pasien Diabetes Melitus umumnya boleh makan buah, tapi harus membatasi gula murni (gula pasir, madu, selai) secara ketat. Dengan dipisah, dokter bisa mengatur porsi Buah dan Gula secara independen.</div>
 
@@ -414,14 +416,15 @@
 <p><span class="menu-path">Master Data &rarr; Ide Masakan</span> — contoh menu masakan per waktu makan (mis. "Nasi + Tumis teri nasi + Telur orak-arik + Sayur daun katuk + Semangka" untuk Sarapan) yang tampil sebagai inspirasi di lembar cetak.</p>
 
 <h3>6.6 Template Porsi</h3>
-<p><span class="menu-path">Master Data &rarr; Template Porsi</span> — pola pembagian Total Porsi per golongan yang sudah disiapkan, untuk dipakai cepat di Langkah 3 Perencanaan Menu (lihat 4.3).</p>
+<p><span class="menu-path">Master Data &rarr; Template Porsi</span> — pola pembagian Total Porsi per golongan untuk tiap tingkat kalori. Ini yang dipakai wizard Perencanaan Menu untuk mengisi Langkah 3 secara <b>otomatis</b> (lihat 4.3).</p>
 <ol class="steps">
     <li>Klik <b>+ Tambah Template</b>.</li>
-    <li>Isi <span class="field">Nama Template</span> (mis. "Template 1500 kkal") dan <span class="field">Kalori Acuan</span> (opsional, sekadar label).</li>
+    <li>Isi <span class="field">Nama Template</span> (mis. "Template 1500 kkal") dan <span class="field">Kalori Acuan</span>.</li>
     <li>Isi <span class="field">Jumlah Porsi per Golongan</span> — cukup isi golongan yang relevan, kosongkan sisanya.</li>
     <li>Simpan.</li>
 </ol>
-<p>Setelah dipilih di wizard, isian porsinya tetap bisa diedit manual lagi sebelum disimpan.</p>
+<div class="box warn"><b>Kalori Acuan bukan sekadar label</b> — nilai ini yang dipakai wizard untuk memilih template secara otomatis. Begitu nutrisionis mengisi target kalori pasien di Langkah 1, sistem otomatis memasang Template Porsi yang <span class="field">Kalori Acuan</span>-nya <b>paling dekat</b> dengan target tersebut. Semakin lengkap tingkat kalori yang dibuatkan templatenya (mis. 1200, 1300, 1500, 1700, 1900, 2100, 2300, 2500 kkal), semakin akurat juga pilihan otomatisnya untuk tiap pasien.</div>
+<p>Di wizard, isian porsi hasil template (otomatis maupun yang dipilih manual dari dropdown) tetap bisa diedit manual lagi sebelum disimpan.</p>
 
 <!-- ============ 7. PENGATURAN ============ -->
 <div class="page-break"></div>
