@@ -65,6 +65,7 @@
         totalPorsi: {},
         templateSelectedId: null,
         templateSource: null, // 'auto' | 'manual'
+        templateAppliedForKalori: null,
     };
 
     // Slot dengan persen 0% tidak boleh punya porsi tersisa (mis. dari rencana lama
@@ -387,17 +388,34 @@
         renderStep3();
     }
 
-    function onTemplateChange(templateId) {
-        state.templateSelectedId = templateId ? parseInt(templateId, 10) : null;
-        state.templateSource = 'manual';
-
-        const t = (NM.templatePorsis || []).find(x => x.id == templateId);
-        if (!t) { renderStep3(); return; }
-
+    // Terapkan sebuah Template Porsi ke state, menggantikan seluruh Total Porsi
+    // sebelumnya (bukan digabung) — supaya tidak ada sisa porsi dari template
+    // lama yang tidak disebut di template baru.
+    function applyTemplateData(t, source, kalori) {
+        state.totalPorsi = {};
+        state.porsi = {};
         Object.keys(t.porsi_per_golongan || {}).forEach(golonganId => {
             applyTotalPorsi(golonganId, t.porsi_per_golongan[golonganId]);
         });
+        state.templateSelectedId = t.id;
+        state.templateSource = source;
+        state.templateAppliedForKalori = kalori;
+    }
 
+    function onTemplateChange(templateId) {
+        const id = templateId ? parseInt(templateId, 10) : null;
+        if (!id) {
+            state.templateSelectedId = null;
+            state.templateSource = null;
+            state.templateAppliedForKalori = null;
+            renderStep3();
+            return;
+        }
+
+        const t = (NM.templatePorsis || []).find(x => x.id == id);
+        if (!t) { renderStep3(); return; }
+
+        applyTemplateData(t, 'manual', num(state.kalori));
         renderStep3();
     }
 
@@ -412,6 +430,34 @@
             if (diff < bestDiff) { bestDiff = diff; best = t; }
         });
         return best;
+    }
+
+    // Jalan tiap kali Langkah 3 dirender. Selama nutrisionis belum PERNAH
+    // memilih template secara manual lewat dropdown (templateSource !== 'manual'):
+    // - kalau belum ada template/porsi sama sekali -> pasang yang terdekat.
+    // - kalau kalori di Langkah 1 berubah sejak template terakhir dipasang ->
+    //   cari ulang yang terdekat; kalau ternyata beda dari yang aktif, ganti.
+    //   Kalau masih sama, cukup catat kalori terbarunya (porsi/koreksi manual
+    //   yang sudah ada tetap dipertahankan).
+    function autoTerapkanTemplateJikaPerlu(kalori) {
+        if (state.templateSource === 'manual') return;
+
+        const belumPernahAdaTemplate = !state.templateSelectedId;
+        const sudahDiisiManualTanpaTemplate = belumPernahAdaTemplate && Object.keys(state.porsi).length > 0;
+        if (sudahDiisiManualTanpaTemplate) return;
+
+        const kaloriBerubah = state.templateSource === 'auto' && state.templateAppliedForKalori !== kalori;
+        if (!belumPernahAdaTemplate && !kaloriBerubah) return;
+
+        const nearest = findNearestTemplate(kalori);
+        if (!nearest) return;
+
+        if (kaloriBerubah && nearest.id === state.templateSelectedId) {
+            state.templateAppliedForKalori = kalori;
+            return;
+        }
+
+        applyTemplateData(nearest, 'auto', kalori);
     }
 
     function onPorsiChange(golonganId, slotIndex, value) {
@@ -430,21 +476,7 @@
     function renderStep3() {
         const cols = state.slots;
         const kalori = num(state.kalori);
-
-        // Kalau porsi belum pernah diisi sama sekali (rencana baru, belum pilih
-        // template manual), otomatis pakai Template Porsi dengan kalori_acuan
-        // paling dekat dengan target kalori pasien — tetap bisa diganti/dikoreksi
-        // manual sesudahnya lewat dropdown atau sel per golongan.
-        if (Object.keys(state.porsi).length === 0 && !state.templateSelectedId) {
-            const nearest = findNearestTemplate(kalori);
-            if (nearest) {
-                Object.keys(nearest.porsi_per_golongan || {}).forEach(golonganId => {
-                    applyTotalPorsi(golonganId, nearest.porsi_per_golongan[golonganId]);
-                });
-                state.templateSelectedId = nearest.id;
-                state.templateSource = 'auto';
-            }
-        }
+        autoTerapkanTemplateJikaPerlu(kalori);
 
         const templateAktif = (NM.templatePorsis || []).find(t => t.id == state.templateSelectedId);
         let templateNotice = '';
