@@ -155,6 +155,7 @@
                 <div class="form-group">
                     <label>Ambil dari Standar Kalori</label>
                     <select class="form-control" id="f_standar">${standarOptions}</select>
+                    <div class="form-hint" id="standarKaloriHint"></div>
                 </div>
                 <div class="form-group">
                     <label>Atau Hitung dari Energi Basal &times; Faktor Stres</label>
@@ -202,13 +203,16 @@
 
         document.getElementById('f_pasien').addEventListener('change', onPasienChange);
         document.getElementById('f_standar').addEventListener('change', function () {
+            // Dropdown ini otomatis dinonaktifkan (lihat renderPasienInfo) kalau
+            // pasiennya sudah punya rujukan Kategori Diagnosis Gizi, jadi handler
+            // ini hanya pernah jalan untuk pasien TANPA rujukan diagnosis apa pun.
             const s = NM.standarKaloris.find(x => x.id == this.value);
-            if (s) {
-                document.getElementById('f_kalori').value = s.kalori;
-                document.getElementById('f_protein').value = s.protein;
-                document.getElementById('f_lemak_persen').value = fmt1(lemakGramKePersen(s.lemak, s.kalori));
-                updateLemakKarboPreview();
-            }
+            if (!s) return;
+
+            document.getElementById('f_kalori').value = s.kalori;
+            document.getElementById('f_protein').value = s.protein;
+            document.getElementById('f_lemak_persen').value = fmt1(lemakGramKePersen(s.lemak, s.kalori));
+            updateLemakKarboPreview();
         });
         document.getElementById('f_faktor_stres').addEventListener('change', function () {
             const f = (NM.faktorStres || []).find(x => x.id == this.value);
@@ -241,6 +245,18 @@
         const p = getPasienTerpilih();
         const hint = document.getElementById('energiBasalHint');
         if (hint) hint.textContent = (p && p.energi_basal) ? `Energi Basal (Harris-Benedict) pasien ini: ${fmt1(p.energi_basal)} kkal` : 'Pilih pasien dengan BB/TB/usia terisi untuk menampilkan Energi Basal.';
+
+        const standarHint = document.getElementById('standarKaloriHint');
+        if (standarHint) {
+            const punyaRujukanDiagnosis = ((p?.kategori_diagnosis_gizi_ids) || []).length > 0;
+            const selectStandar = document.getElementById('f_standar');
+            selectStandar.disabled = punyaRujukanDiagnosis;
+            if (punyaRujukanDiagnosis) selectStandar.value = '';
+            standarHint.textContent = punyaRujukanDiagnosis
+                ? 'Dinonaktifkan — pasien ini sudah punya rujukan Kategori Diagnosis Gizi (lihat kotak di atas), Protein & Lemak mengikuti rujukan itu, bukan preset Standar Kalori.'
+                : '';
+        }
+
         if (!p || !p.bmi) { box.innerHTML = ''; return; }
         box.innerHTML = `<div class="info-box">
             <b>BMI:</b> ${fmt1(p.bmi)} (${p.bmi_kategori}) &nbsp;|&nbsp;
