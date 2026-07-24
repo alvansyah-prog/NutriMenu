@@ -8,6 +8,7 @@ use App\Models\Golongan;
 use App\Models\IdeMasakan;
 use App\Models\KategoriDiagnosisGizi;
 use App\Models\LokasiPraktik;
+use App\Models\ModifikasiDiet;
 use App\Models\Pasien;
 use App\Models\Pengaturan;
 use App\Models\Perencanaan;
@@ -23,7 +24,7 @@ class PerencanaanController extends Controller
 {
     public function create(Request $request): View
     {
-        $pasiens = Pasien::query()->with('kategoriDiagnosisGizis')->orderBy('nama')->get()->map(function (Pasien $p) {
+        $pasiens = Pasien::query()->with(['kategoriDiagnosisGizis', 'modifikasiDiets'])->orderBy('nama')->get()->map(function (Pasien $p) {
             return [
                 'id' => $p->id,
                 'nama' => $p->nama,
@@ -37,6 +38,7 @@ class PerencanaanController extends Controller
                 'bb_adjusted' => $p->bb_adjusted,
                 'energi_basal' => $p->energi_basal,
                 'kategori_diagnosis_gizi_ids' => $p->kategoriDiagnosisGizis->pluck('id'),
+                'modifikasi_diet_ids' => $p->modifikasiDiets->pluck('id'),
             ];
         });
 
@@ -57,11 +59,18 @@ class PerencanaanController extends Controller
         );
 
         $kategoriDiagnosisGizis = KategoriDiagnosisGizi::query()->where('aktif', true)->orderBy('urutan')->get(
-            ['id', 'nama', 'basis_bb', 'protein_min', 'protein_max', 'lemak_persen_min', 'lemak_persen_max', 'catatan']
+            ['id', 'kelompok', 'nama', 'basis_bb', 'energi_kkal_per_kgbb_min', 'energi_kkal_per_kgbb_max',
+                'protein_min', 'protein_max', 'lemak_persen_min', 'lemak_persen_max',
+                'karbo_persen_min', 'karbo_persen_max', 'serat_g_per_hari_min', 'serat_g_per_hari_max',
+                'cairan_ml_per_kgbb_min', 'cairan_ml_per_kgbb_max', 'diet_dasar', 'catatan']
         );
 
         $faktorStres = FaktorStres::query()->where('aktif', true)->orderBy('urutan')->get(
             ['id', 'nama', 'nilai']
+        );
+
+        $modifikasiDiets = ModifikasiDiet::query()->where('aktif', true)->orderBy('urutan')->get(
+            ['id', 'nama', 'makanan_pokok', 'protein_hewani', 'protein_nabati', 'sayuran', 'buah', 'lemak', 'keterangan']
         );
 
         $prefill = null;
@@ -89,6 +98,7 @@ class PerencanaanController extends Controller
             'templatePorsis' => $templatePorsis,
             'kategoriDiagnosisGizis' => $kategoriDiagnosisGizis,
             'faktorStres' => $faktorStres,
+            'modifikasiDiets' => $modifikasiDiets,
             'cairanDefault' => Pengaturan::get('cairan_default', '1,5-2 liter/hari'),
             'today' => now()->format('Y-m-d'),
             'preselectPasienId' => $request->filled('pasien_id') ? $request->integer('pasien_id') : null,

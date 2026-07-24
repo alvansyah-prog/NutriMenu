@@ -150,6 +150,7 @@
             </div>
             <div id="pasienInfo"></div>
             <div id="diagnosisGiziInfo"></div>
+            <div id="modifikasiDietInfo"></div>
 
             <div class="form-row" style="align-items:flex-end;">
                 <div class="form-group">
@@ -225,6 +226,7 @@
 
         renderPasienInfo();
         renderDiagnosisGiziInfo();
+        renderModifikasiDietInfo();
         updateLemakKarboPreview();
     }
 
@@ -238,6 +240,7 @@
     function onPasienChange() {
         renderPasienInfo();
         renderDiagnosisGiziInfo();
+        renderModifikasiDietInfo();
     }
 
     function renderPasienInfo() {
@@ -279,13 +282,22 @@
         return isFinite(max) ? (min + max) / 2 : min;
     }
 
+    function labelBasisBb(basis) {
+        return basis === 'ideal' ? 'BB Ideal' : (basis === 'adjusted' ? 'BB Adjusted' : 'BB Aktual');
+    }
+
     // Tampilkan rujukan Kategori Diagnosis Gizi milik pasien terpilih. Kalau cuma
     // 1 kategori, Protein & Lemak (%) langsung disarankan otomatis (tetap bisa
     // diedit manual). Kalau lebih dari 1 (kasus yang sering terjadi — pasien
     // dengan diagnosis ganda), TIDAK ada saran otomatis sama sekali — hanya
     // ditampilkan sebagai rujukan, nutrisionis yang menggabungkan sendiri
     // angka finalnya sesuai penilaian klinis.
-    function renderDiagnosisGiziInfo() {
+    //
+    // Basis Berat Badan (Aktual/Ideal/Adjusted) defaultnya ikut pengaturan
+    // kategori, tapi bisa dipilih ulang manual lewat dropdown — kondisi klinis
+    // pasien saat itu yang menentukan basis mana yang paling tepat, bukan
+    // mutlak ikut ketetapan kategori.
+    function renderDiagnosisGiziInfo(paksaUpdateProtein) {
         const box = document.getElementById('diagnosisGiziInfo');
         const p = getPasienTerpilih();
         const kategoriIds = p?.kategori_diagnosis_gizi_ids || [];
@@ -293,24 +305,66 @@
 
         if (!p || daftar.length === 0) { box.innerHTML = ''; return; }
 
+        const basisSebelumnya = document.getElementById('f_bb_basis')?.value;
+        const basisTerpilih = basisSebelumnya || (daftar.length === 1 ? daftar[0].basis_bb : 'aktual');
+        const bbTerpilih = bbUntukBasis(p, basisTerpilih);
+
+        const selectorBasis = `
+            <div class="form-group" style="margin-top:10px;max-width:280px;">
+                <label style="font-size:12.5px;">Basis Berat Badan untuk Kalori &amp; Protein</label>
+                <select class="form-control" id="f_bb_basis" onchange="renderDiagnosisGiziInfo(true)">
+                    <option value="aktual" ${basisTerpilih === 'aktual' ? 'selected' : ''}>BB Aktual${p.bb ? ' (' + fmt1(p.bb) + ' kg)' : ''}</option>
+                    <option value="ideal" ${basisTerpilih === 'ideal' ? 'selected' : ''}>BB Ideal${p.bb_ideal ? ' (' + fmt1(p.bb_ideal) + ' kg)' : ''}</option>
+                    <option value="adjusted" ${basisTerpilih === 'adjusted' ? 'selected' : ''}>BB Adjusted${p.bb_adjusted ? ' (' + fmt1(p.bb_adjusted) + ' kg)' : ''}</option>
+                </select>
+                <div class="form-hint">Defaultnya ikut kategori, tapi bisa diganti sendiri sesuai kondisi klinis pasien saat ini.</div>
+            </div>`;
+
+        const rentang = (min, max, satuan) => {
+            if (min === null || min === undefined) return null;
+            return max ? `${fmt1(min)}–${fmt1(max)}${satuan}` : `${fmt1(min)}${satuan}`;
+        };
+
         const baris = daftar.map(k => {
-            const bb = bbUntukBasis(p, k.basis_bb);
             const proteinTeks = k.protein_max ? `${fmt2(k.protein_min)}–${fmt2(k.protein_max)}` : fmt2(k.protein_min);
             const lemakTeks = k.lemak_persen_max ? `${fmt1(k.lemak_persen_min)}–${fmt1(k.lemak_persen_max)}%` : `${fmt1(k.lemak_persen_min)}%`;
-            const basisLabel = k.basis_bb === 'ideal' ? 'BB Ideal' : (k.basis_bb === 'adjusted' ? 'BB Adjusted' : 'BB Aktual');
-            return `<div style="margin-top:6px;">
-                <b>${k.nama}</b> — Protein ${proteinTeks} g/kg${basisLabel} (${bb ? fmt1(bb) + ' kg' : '-'}), Lemak ${lemakTeks}
-                ${k.catatan ? `<br><span style="opacity:.8;">${k.catatan}</span>` : ''}
+            const energiTeks = rentang(k.energi_kkal_per_kgbb_min, k.energi_kkal_per_kgbb_max, ' kkal/kgBB');
+            const karboTeks = rentang(k.karbo_persen_min, k.karbo_persen_max, '%');
+            const seratTeks = rentang(k.serat_g_per_hari_min, k.serat_g_per_hari_max, ' g/hari');
+            const cairanTeks = rentang(k.cairan_ml_per_kgbb_min, k.cairan_ml_per_kgbb_max, ' mL/kgBB');
+
+            const energiDihitung = (bbTerpilih && k.energi_kkal_per_kgbb_min)
+                ? titikTengah(k.energi_kkal_per_kgbb_min, k.energi_kkal_per_kgbb_max) * bbTerpilih : null;
+            const proteinDihitung = bbTerpilih ? titikTengah(k.protein_min, k.protein_max) * bbTerpilih : null;
+
+            return `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(0,0,0,.12);">
+                <b>${k.nama}</b>${k.diet_dasar ? ` <span style="opacity:.7;">(Diet Dasar: ${k.diet_dasar})</span>` : ''}
+                <div style="font-size:12.5px;margin-top:2px;">
+                    ${energiTeks ? `Energi ${energiTeks}` : 'Energi: pakai cara lain (Energi Basal atau manual)'} &middot;
+                    Protein ${proteinTeks} g/kgBB &middot; Lemak ${lemakTeks}
+                    ${karboTeks ? ` &middot; Karbo ${karboTeks}` : ''}
+                    ${seratTeks ? ` &middot; Serat ${seratTeks}` : ''}
+                    ${cairanTeks ? ` &middot; Cairan ${cairanTeks}` : ''}
+                </div>
+                ${(energiDihitung !== null || proteinDihitung !== null) ? `<div style="font-size:12.5px;margin-top:2px;">&rarr; Pakai ${labelBasisBb(basisTerpilih)} (${fmt1(bbTerpilih)} kg):
+                    ${energiDihitung !== null ? ` saran Kalori &asymp; <b>${fmt1(energiDihitung)} kkal</b>` : ''}${(energiDihitung !== null && proteinDihitung !== null) ? ',' : ''}
+                    ${proteinDihitung !== null ? ` saran Protein &asymp; <b>${fmt1(proteinDihitung)} g</b>` : ''}
+                </div>` : ''}
+                ${k.catatan ? `<div style="font-size:12.5px;opacity:.8;margin-top:2px;">${k.catatan}</div>` : ''}
             </div>`;
         }).join('');
 
         if (daftar.length === 1) {
             const k = daftar[0];
-            const bb = bbUntukBasis(p, k.basis_bb);
-            const proteinSaran = bb ? titikTengah(k.protein_min, k.protein_max) * bb : null;
+            const energiSaran = (bbTerpilih && k.energi_kkal_per_kgbb_min)
+                ? titikTengah(k.energi_kkal_per_kgbb_min, k.energi_kkal_per_kgbb_max) * bbTerpilih : null;
+            const proteinSaran = bbTerpilih ? titikTengah(k.protein_min, k.protein_max) * bbTerpilih : null;
             const lemakSaran = titikTengah(k.lemak_persen_min, k.lemak_persen_max);
 
-            if (proteinSaran !== null && !document.getElementById('f_protein').value) {
+            if (energiSaran !== null && (paksaUpdateProtein || !document.getElementById('f_kalori').value)) {
+                document.getElementById('f_kalori').value = Math.round(energiSaran);
+            }
+            if (proteinSaran !== null && (paksaUpdateProtein || !document.getElementById('f_protein').value)) {
                 document.getElementById('f_protein').value = fmt1(proteinSaran);
             }
             if (lemakSaran !== null && !document.getElementById('f_lemak_persen').value) {
@@ -319,16 +373,48 @@
             updateLemakKarboPreview();
 
             box.innerHTML = `<div class="info-box">
-                <b>Rujukan Diagnosis Gizi (1 diagnosis — Protein &amp; Lemak disarankan otomatis di bawah, tetap bisa diedit):</b>
+                <b>Rujukan Diagnosis Gizi (1 diagnosis — Kalori, Protein &amp; Lemak disarankan otomatis, tetap bisa diedit):</b>
+                ${selectorBasis}
                 ${baris}
             </div>`;
         } else {
             box.innerHTML = `<div class="info-box" style="background:#fdecea;">
-                <b>⚠️ Pasien punya ${daftar.length} diagnosis sekaligus — TIDAK ada saran otomatis.</b>
-                Silakan tentukan sendiri Protein &amp; Lemak final berdasarkan rujukan tiap diagnosis berikut:
+                <b>⚠️ Pasien punya ${daftar.length} diagnosis sekaligus — TIDAK ada saran otomatis mengisi field.</b>
+                Pilih basis berat badan di bawah untuk bantu lihat perkiraan tiap diagnosis, lalu tentukan sendiri angka final Kalori, Protein &amp; Lemak:
+                ${selectorBasis}
                 ${baris}
             </div>`;
         }
+    }
+
+    // Tampilkan label Modifikasi Diet milik pasien terpilih (mis. Rendah Garam,
+    // Rendah Purin) beserta rekomendasi bahan makanannya — murni referensi teks,
+    // TIDAK mempengaruhi hitungan Kalori/Protein/Lemak/Karbo sama sekali.
+    function renderModifikasiDietInfo() {
+        const box = document.getElementById('modifikasiDietInfo');
+        const p = getPasienTerpilih();
+        const ids = p?.modifikasi_diet_ids || [];
+        const daftar = (NM.modifikasiDiets || []).filter(m => ids.includes(m.id));
+
+        if (!p || daftar.length === 0) { box.innerHTML = ''; return; }
+
+        const badges = daftar.map(m => `<span class="badge badge-gray" style="margin:2px 4px 2px 0;">${m.nama}</span>`).join('');
+        const detail = daftar.map(m => `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(0,0,0,.12);font-size:12.5px;">
+            <b>${m.nama}</b><br>
+            ${m.makanan_pokok ? `Makanan Pokok: ${m.makanan_pokok}<br>` : ''}
+            ${m.protein_hewani ? `Protein Hewani: ${m.protein_hewani}<br>` : ''}
+            ${m.protein_nabati ? `Protein Nabati: ${m.protein_nabati}<br>` : ''}
+            ${m.sayuran ? `Sayuran: ${m.sayuran}<br>` : ''}
+            ${m.buah ? `Buah: ${m.buah}<br>` : ''}
+            ${m.lemak ? `Lemak: ${m.lemak}<br>` : ''}
+            ${m.keterangan ? `<span style="opacity:.8;">${m.keterangan}</span>` : ''}
+        </div>`).join('');
+
+        box.innerHTML = `<div class="info-box">
+            <b>Modifikasi Diet pasien ini:</b> ${badges}
+            <div class="form-hint">Label pembatasan makanan — tidak mempengaruhi hitungan Kalori/Protein/Lemak, cukup jadi acuan pemilihan bahan.</div>
+            ${detail}
+        </div>`;
     }
 
     function saveStep1() {

@@ -29,6 +29,11 @@ class Pasien extends Model
         return $this->belongsToMany(KategoriDiagnosisGizi::class, 'pasien_kategori_diagnosis_gizi');
     }
 
+    public function modifikasiDiets(): BelongsToMany
+    {
+        return $this->belongsToMany(ModifikasiDiet::class, 'pasien_modifikasi_diet');
+    }
+
     public function getBmiAttribute(): ?float
     {
         if (!$this->bb || !$this->tb) {

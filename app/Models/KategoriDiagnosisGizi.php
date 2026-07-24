@@ -10,10 +10,18 @@ class KategoriDiagnosisGizi extends Model
     protected $guarded = [];
 
     protected $casts = [
+        'energi_kkal_per_kgbb_min' => 'float',
+        'energi_kkal_per_kgbb_max' => 'float',
         'protein_min' => 'float',
         'protein_max' => 'float',
         'lemak_persen_min' => 'float',
         'lemak_persen_max' => 'float',
+        'karbo_persen_min' => 'float',
+        'karbo_persen_max' => 'float',
+        'serat_g_per_hari_min' => 'float',
+        'serat_g_per_hari_max' => 'float',
+        'cairan_ml_per_kgbb_min' => 'float',
+        'cairan_ml_per_kgbb_max' => 'float',
         'urutan' => 'integer',
         'aktif' => 'boolean',
     ];

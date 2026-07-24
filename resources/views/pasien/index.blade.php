@@ -24,6 +24,7 @@
                         <th>BB Adjusted</th>
                         <th>Diagnosis</th>
                         <th>Kategori Diagnosis Gizi</th>
+                        <th>Modifikasi Diet</th>
                         <th style="width:260px;">Aksi</th>
                     </tr>
                 </thead>
@@ -48,6 +49,13 @@
                             <td>
                                 @forelse ($pasien->kategoriDiagnosisGizis as $kategori)
                                     <span class="badge badge-gray">{{ $kategori->nama }}</span>
+                                @empty
+                                    -
+                                @endforelse
+                            </td>
+                            <td>
+                                @forelse ($pasien->modifikasiDiets as $modifikasi)
+                                    <span class="badge badge-gray">{{ $modifikasi->nama }}</span>
                                 @empty
                                     -
                                 @endforelse
@@ -118,17 +126,37 @@
 
                 <div class="form-group">
                     <label>Kategori Diagnosis Gizi</label>
-                    <div id="p_kategori_diagnosis" style="display:flex;flex-wrap:wrap;gap:10px;padding:8px 0;">
-                        @forelse ($kategoriDiagnosisGizis as $kategori)
-                            <label class="checkbox-row" style="font-weight:400;font-size:13.5px;">
-                                <input type="checkbox" name="kategori_diagnosis_gizi_ids[]" value="{{ $kategori->id }}">
-                                {{ $kategori->nama }}
-                            </label>
+                    <div id="p_kategori_diagnosis" style="max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
+                        @forelse ($kategoriDiagnosisGizis->groupBy('kelompok') as $kelompok => $items)
+                            <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;opacity:.6;margin:8px 0 4px;">{{ $kelompok ?: 'Lainnya' }}</div>
+                            <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                                @foreach ($items as $kategori)
+                                    <label class="checkbox-row" style="font-weight:400;font-size:13.5px;">
+                                        <input type="checkbox" name="kategori_diagnosis_gizi_ids[]" value="{{ $kategori->id }}">
+                                        {{ $kategori->nama }}
+                                    </label>
+                                @endforeach
+                            </div>
                         @empty
                             <span class="form-hint">Belum ada Kategori Diagnosis Gizi — tambahkan dulu lewat Master Data &rarr; Kategori Diagnosis Gizi.</span>
                         @endforelse
                     </div>
                     <div class="form-hint">Bisa dicentang lebih dari satu (mis. Diabetes Melitus + Gagal Ginjal) — dipakai sebagai rujukan otomatis Protein di wizard Perencanaan Menu.</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Modifikasi Diet</label>
+                    <div id="p_modifikasi_diet" style="max-height:180px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:10px;">
+                        @forelse ($modifikasiDiets as $modifikasi)
+                            <label class="checkbox-row" style="font-weight:400;font-size:13.5px;">
+                                <input type="checkbox" name="modifikasi_diet_ids[]" value="{{ $modifikasi->id }}">
+                                {{ $modifikasi->nama }}
+                            </label>
+                        @empty
+                            <span class="form-hint">Belum ada Modifikasi Diet — tambahkan dulu lewat Master Data &rarr; Modifikasi Diet.</span>
+                        @endforelse
+                    </div>
+                    <div class="form-hint">Label pembatasan makanan (Rendah Garam, Rendah Purin, dll) — bisa gabung dengan Kategori Diagnosis Gizi di atas, tidak mempengaruhi hitungan Kalori/Protein/Lemak.</div>
                 </div>
 
                 <div class="form-group">
@@ -211,6 +239,11 @@
                 const kategoriIds = (item.kategori_diagnosis_gizis || []).map(k => String(k.id));
                 document.querySelectorAll('#p_kategori_diagnosis input[type=checkbox]').forEach(cb => {
                     cb.checked = kategoriIds.includes(cb.value);
+                });
+
+                const modifikasiIds = (item.modifikasi_diets || []).map(m => String(m.id));
+                document.querySelectorAll('#p_modifikasi_diet input[type=checkbox]').forEach(cb => {
+                    cb.checked = modifikasiIds.includes(cb.value);
                 });
 
                 hitungBmiLive();

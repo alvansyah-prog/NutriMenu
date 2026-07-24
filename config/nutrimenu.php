@@ -6,6 +6,7 @@ use App\Models\FaktorStres;
 use App\Models\Golongan;
 use App\Models\IdeMasakan;
 use App\Models\KategoriDiagnosisGizi;
+use App\Models\ModifikasiDiet;
 use App\Models\StandarKalori;
 use App\Models\WaktuMakan;
 
@@ -122,20 +123,48 @@ return [
             'model' => KategoriDiagnosisGizi::class,
             'order_by' => 'urutan',
             'fields' => [
-                ['key' => 'nama', 'label' => 'Nama Kategori', 'type' => 'text', 'required' => true, 'placeholder' => 'mis. Gagal Ginjal dengan Hemodialisis'],
+                ['key' => 'kelompok', 'label' => 'Kelompok', 'type' => 'datalist', 'required' => false, 'placeholder' => 'mis. A. Endokrin & Metabolik'],
+                ['key' => 'nama', 'label' => 'Nama Diagnosis', 'type' => 'text', 'required' => true, 'placeholder' => 'mis. Gagal Ginjal dengan Hemodialisis'],
                 ['key' => 'basis_bb', 'label' => 'Basis Berat Badan', 'type' => 'select', 'required' => true, 'options' => [
                     ['value' => 'aktual', 'label' => 'BB Aktual'],
                     ['value' => 'ideal', 'label' => 'BB Ideal'],
                     ['value' => 'adjusted', 'label' => 'BB Adjusted'],
-                ], 'hint' => 'Berat badan mana yang dipakai untuk kalikan faktor Protein per kgBB.'],
+                ], 'hint' => 'Berat badan mana yang dipakai untuk kalikan faktor Energi & Protein per kgBB.'],
+                ['key' => 'energi_kkal_per_kgbb_min', 'label' => 'Energi (kkal/kgBB) — batas bawah', 'type' => 'number', 'step' => '0.1', 'required' => false],
+                ['key' => 'energi_kkal_per_kgbb_max', 'label' => 'Energi (kkal/kgBB) — batas atas', 'type' => 'number', 'step' => '0.1', 'required' => false, 'hint' => 'Kosongkan kalau nilainya tunggal atau tidak dipakai (mis. energi ditentukan cara lain).'],
                 ['key' => 'protein_min', 'label' => 'Protein (g/kgBB) — batas bawah', 'type' => 'number', 'step' => '0.01', 'required' => true],
                 ['key' => 'protein_max', 'label' => 'Protein (g/kgBB) — batas atas', 'type' => 'number', 'step' => '0.01', 'required' => false, 'hint' => 'Kosongkan kalau nilainya tunggal (tidak berupa rentang).'],
                 ['key' => 'lemak_persen_min', 'label' => 'Lemak (%) — batas bawah', 'type' => 'number', 'step' => '1', 'required' => true],
                 ['key' => 'lemak_persen_max', 'label' => 'Lemak (%) — batas atas', 'type' => 'number', 'step' => '1', 'required' => false, 'hint' => 'Kosongkan kalau nilainya tunggal (tidak berupa rentang).'],
+                ['key' => 'karbo_persen_min', 'label' => 'Karbohidrat (%) — batas bawah', 'type' => 'number', 'step' => '1', 'required' => false],
+                ['key' => 'karbo_persen_max', 'label' => 'Karbohidrat (%) — batas atas', 'type' => 'number', 'step' => '1', 'required' => false, 'hint' => 'Sekadar rentang rujukan — Karbo di wizard tetap dihitung otomatis sebagai sisa energi.'],
+                ['key' => 'serat_g_per_hari_min', 'label' => 'Serat (g/hari) — batas bawah', 'type' => 'number', 'step' => '0.1', 'required' => false],
+                ['key' => 'serat_g_per_hari_max', 'label' => 'Serat (g/hari) — batas atas', 'type' => 'number', 'step' => '0.1', 'required' => false],
+                ['key' => 'cairan_ml_per_kgbb_min', 'label' => 'Cairan (mL/kgBB) — batas bawah', 'type' => 'number', 'step' => '0.1', 'required' => false],
+                ['key' => 'cairan_ml_per_kgbb_max', 'label' => 'Cairan (mL/kgBB) — batas atas', 'type' => 'number', 'step' => '0.1', 'required' => false, 'hint' => 'Kosongkan kalau "Individual" (tidak ada rumus tetap).'],
+                ['key' => 'diet_dasar', 'label' => 'Diet Dasar', 'type' => 'text', 'required' => false, 'placeholder' => 'mis. Renal HD, Hati, ICU'],
                 ['key' => 'catatan', 'label' => 'Catatan', 'type' => 'textarea', 'required' => false, 'placeholder' => 'mis. Karbohidrat mengikuti sisa energi'],
                 ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
             ],
-            'columns' => ['nama', 'basis_bb', 'protein_min', 'protein_max', 'lemak_persen_min', 'lemak_persen_max'],
+            'columns' => ['kelompok', 'nama', 'basis_bb', 'protein_min', 'protein_max', 'diet_dasar'],
+        ],
+
+        'modifikasi-diet' => [
+            'label' => 'Modifikasi Diet',
+            'model' => ModifikasiDiet::class,
+            'order_by' => 'urutan',
+            'fields' => [
+                ['key' => 'nama', 'label' => 'Nama Modifikasi', 'type' => 'text', 'required' => true, 'placeholder' => 'mis. Rendah Natrium'],
+                ['key' => 'makanan_pokok', 'label' => 'Makanan Pokok', 'type' => 'textarea', 'required' => false],
+                ['key' => 'protein_hewani', 'label' => 'Protein Hewani', 'type' => 'textarea', 'required' => false],
+                ['key' => 'protein_nabati', 'label' => 'Protein Nabati', 'type' => 'textarea', 'required' => false],
+                ['key' => 'sayuran', 'label' => 'Sayuran', 'type' => 'textarea', 'required' => false],
+                ['key' => 'buah', 'label' => 'Buah', 'type' => 'textarea', 'required' => false],
+                ['key' => 'lemak', 'label' => 'Lemak', 'type' => 'textarea', 'required' => false],
+                ['key' => 'keterangan', 'label' => 'Minuman/Keterangan', 'type' => 'textarea', 'required' => false],
+                ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
+            ],
+            'columns' => ['nama', 'keterangan'],
         ],
 
         'faktor-stres' => [

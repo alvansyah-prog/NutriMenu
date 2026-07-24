@@ -161,6 +161,7 @@
             <li>6.6 Template Porsi</li>
             <li>6.7 Kategori Diagnosis Gizi</li>
             <li>6.8 Faktor Stres/Aktivitas</li>
+            <li>6.9 Modifikasi Diet</li>
         </ul>
     </li>
     <li>7. Pengaturan
@@ -236,7 +237,8 @@
     <li>Klik <b>+ Tambah Pasien</b>.</li>
     <li>Isi Nama, Usia, Jenis Kelamin, Berat Badan (BB), Tinggi Badan (TB), Diagnosis, dan Catatan.</li>
     <li>Begitu BB dan TB terisi, kotak ringkasan BMI / BB Ideal / BB Adjusted langsung tampil otomatis di bawah form (lihat 3.2).</li>
-    <li>Centang satu atau lebih <span class="field">Kategori Diagnosis Gizi</span> (mis. Diabetes Melitus, Gagal Ginjal) kalau pasiennya punya diagnosis yang sudah terdaftar di <span class="menu-path">Master Data &rarr; Kategori Diagnosis Gizi</span> (lihat 6.7) — boleh dicentang lebih dari satu sekaligus untuk pasien dengan diagnosis ganda. Ini dipakai sebagai rujukan otomatis Protein &amp; Lemak di Langkah 1 Perencanaan Menu (lihat 4.1).</li>
+    <li>Centang satu atau lebih <span class="field">Kategori Diagnosis Gizi</span> (mis. DM tipe 2, Gagal Ginjal, CKD) kalau pasiennya punya diagnosis yang sudah terdaftar di <span class="menu-path">Master Data &rarr; Kategori Diagnosis Gizi</span> (lihat 6.7) — boleh dicentang lebih dari satu sekaligus untuk pasien dengan diagnosis ganda. Ini dipakai sebagai rujukan otomatis Kalori, Protein &amp; Lemak di Langkah 1 Perencanaan Menu (lihat 4.1).</li>
+    <li>Centang juga <span class="field">Modifikasi Diet</span> kalau ada pembatasan makanan tertentu (mis. Rendah Garam, Rendah Purin) — lihat 6.9. Ini murni label rujukan bahan makanan, tidak mempengaruhi hitungan Kalori/Protein/Lemak.</li>
     <li>Klik <b>Simpan</b>.</li>
 </ol>
 <p>Untuk mengubah atau menghapus data pasien, gunakan tombol <b>Ubah</b> / <b>Hapus</b> di baris pasien pada tabel daftar pasien.</p>
@@ -274,16 +276,17 @@
 
 <h3>4.1 Langkah 1 — Kebutuhan Gizi</h3>
 <ol class="steps">
-    <li>Pilih <span class="field">Pasien</span>. Kalau BB/TB pasien sudah terisi, kotak BMI/BB Ideal/BB Adjusted langsung tampil sebagai acuan. Kalau pasiennya sudah dicentang Kategori Diagnosis Gizi (lihat 3.1), muncul juga kotak <b>Rujukan Diagnosis Gizi</b> di bawahnya (lihat penjelasan Protein di bawah).</li>
-    <li>Untuk mengisi <span class="field">Kalori (kkal)</span>, ada 3 cara (bebas pilih salah satu, atau isi manual langsung):
+    <li>Pilih <span class="field">Pasien</span>. Kalau BB/TB pasien sudah terisi, kotak BMI/BB Ideal/BB Adjusted langsung tampil sebagai acuan. Kalau pasiennya sudah dicentang Kategori Diagnosis Gizi (lihat 3.1), muncul juga kotak <b>Rujukan Diagnosis Gizi</b> di bawahnya, dan kotak <b>Modifikasi Diet</b> kalau ada label pembatasan makanan yang dicentang.</li>
+    <li>Untuk mengisi <span class="field">Kalori (kkal)</span>, ada beberapa cara (bebas pilih salah satu, atau isi manual langsung):
         <ul>
-            <li><i>(Opsional)</i> <span class="field">Ambil dari Standar Kalori</span> — mengisi otomatis Kalori/Protein/Lemak/Karbohidrat dari paket standar siap pakai (mis. "AKG 2019", "Paket RS 1200 kkal").</li>
-            <li><i>(Opsional)</i> <span class="field">Atau Hitung dari Energi Basal &times; Faktor Stres</span> — pilih salah satu <span class="field">Faktor Stres/Aktivitas</span> dari dropdown (lihat 6.8), sistem otomatis kalikan dengan Energi Basal pasien (Harris-Benedict, lihat 3.2) dan mengisi Kalori.</li>
+            <li><i>(Opsional)</i> <span class="field">Ambil dari Standar Kalori</span> — mengisi otomatis Kalori/Protein/Lemak/Karbohidrat dari paket standar siap pakai (mis. "AKG 2019"). <b>Otomatis dinonaktifkan</b> kalau pasiennya sudah punya rujukan Kategori Diagnosis Gizi, supaya tidak menimpa angka yang lebih spesifik dari diagnosisnya.</li>
+            <li><i>(Opsional)</i> <span class="field">Atau Hitung dari Energi Basal &times; Faktor Stres</span> — pilih salah satu <span class="field">Faktor Stres/Aktivitas</span> dari dropdown (lihat 6.8), sistem otomatis kalikan dengan Energi Basal pasien (Harris-Benedict, lihat 3.2) dan mengisi Kalori. Cara ini tetap aktif untuk semua pasien, termasuk yang punya diagnosis.</li>
+            <li><i>(Otomatis kalau ada diagnosis)</i> <b>BB &times; kkal/kgBB sesuai diagnosis</b> — kalau Kategori Diagnosis Gizi pasien punya rentang Energi (kkal/kgBB), kotak Rujukan Diagnosis Gizi otomatis menghitung &amp; menyarankan Kalori dari situ (lihat detail di bawah).</li>
             <li>Atau ketik manual langsung ke kolom Kalori.</li>
         </ul>
         Nilai hasil cara mana pun tetap bisa diedit manual sesudahnya.
     </li>
-    <li>Isi <span class="field">Protein (g)</span>. Kalau pasiennya punya <b>1</b> Kategori Diagnosis Gizi, kolom ini otomatis terisi saran (titik tengah rentang gram/kgBB dikali berat badan sesuai basis kategorinya) — tetap bisa diedit. Kalau pasiennya punya <b>lebih dari 1</b> diagnosis sekaligus (kasus yang sering terjadi), <b>tidak ada saran otomatis</b> — kotak Rujukan Diagnosis Gizi menampilkan semua rumus yang relevan, dan Protein wajib ditentukan &amp; diketik sendiri berdasarkan penilaian klinis.</li>
+    <li>Isi <span class="field">Protein (g)</span>. Kalau pasiennya punya <b>1</b> Kategori Diagnosis Gizi, kolom Kalori &amp; Protein otomatis terisi saran (titik tengah rentang per kgBB, dikali berat badan sesuai <b>Basis Berat Badan</b> yang dipilih — BB Aktual/Ideal/Adjusted, defaultnya ikut kategori tapi bisa diganti manual sesuai kondisi klinis pasien saat itu) — tetap bisa diedit. Kalau pasiennya punya <b>lebih dari 1</b> diagnosis sekaligus (kasus yang sering terjadi), <b>tidak ada saran otomatis</b> — kotak Rujukan Diagnosis Gizi menampilkan semua rumus yang relevan (termasuk Karbo%, Serat, Cairan, dan Diet Dasar sebagai catatan tambahan), dan Kalori/Protein wajib ditentukan &amp; diketik sendiri berdasarkan penilaian klinis.</li>
     <li>Isi <span class="field">Lemak (% energi)</span> — <b>diisi dalam persen dari total energi</b>, bukan gram langsung (mis. isi "25" untuk 25% energi dari lemak). Umumnya 20-30%, bisa lebih rendah (&lt;20%) untuk kondisi yang perlu rendah lemak — sama seperti Protein, ikut terisi otomatis kalau pasien cuma punya 1 diagnosis. Di bawah kolom ini akan muncul perkiraan berapa gram lemaknya.</li>
     <li><span class="field">Karbohidrat</span> terisi <b>otomatis</b> — dihitung sebagai sisa energi setelah dikurangi kebutuhan Protein dan Lemak. Tidak perlu (dan tidak bisa) diisi manual.</li>
     <li>Isi <span class="field">Cairan</span> (contoh default "1,5&ndash;2 liter/hari") dan <span class="field">Tanggal</span>.</li>
@@ -395,7 +398,7 @@
 <div class="box warn">Nilai gizi di sini mengikuti standar DBMP yang sudah dicocokkan dengan referensi dokter saat aplikasi dibangun. Kalau perlu dicek ulang atau dikoreksi sesuai pedoman resmi yang Anda pegang (Kemenkes/Persagi/AsDI atau lainnya), tinggal ubah langsung angkanya di sini — semua modul lain otomatis ikut memakai nilai yang sudah dikoreksi.</div>
 
 <h3>6.2 Bahan Makanan</h3>
-<p><span class="menu-path">Master Data &rarr; Bahan Makanan</span> — daftar contoh makanan konkret di bawah tiap golongan (mis. "Nasi putih" di bawah Golongan I).</p>
+<p><span class="menu-path">Master Data &rarr; Bahan Makanan</span> — daftar contoh makanan konkret di bawah tiap golongan (mis. "Nasi putih" di bawah Golongan I). Sudah terisi 173 bahan makanan standar mengikuti DBMP (Daftar Bahan Makanan Penukar) resmi, mencakup semua 8 golongan.</p>
 <p>Cara menambah bahan makanan baru:</p>
 <ol class="steps">
     <li>Klik <b>+ Tambah Bahan Makanan</b>.</li>
@@ -440,16 +443,20 @@
 <p>Di wizard, isian porsi hasil template (otomatis maupun yang dipilih manual dari dropdown) tetap bisa diedit manual lagi sebelum disimpan.</p>
 
 <h3>6.7 Kategori Diagnosis Gizi</h3>
-<p><span class="menu-path">Master Data &rarr; Kategori Diagnosis Gizi</span> — daftar rumus rujukan Protein &amp; Lemak per kondisi/diagnosis (mis. "Gagal Ginjal dengan Hemodialisis", "Obesitas"), dipakai sebagai rujukan/saran otomatis di Langkah 1 Perencanaan Menu (lihat 4.1) dan dicentang di data pasien (lihat 3.1).</p>
+<p><span class="menu-path">Master Data &rarr; Kategori Diagnosis Gizi</span> — daftar rumus rujukan Energi, Protein, Lemak, Karbo, Serat, dan Cairan per kondisi/diagnosis (mis. "Gagal Ginjal dengan Hemodialisis", "Obesitas", "DM tipe 2" — sudah terisi 41 diagnosis standar terbagi 9 kelompok: Endokrin &amp; Metabolik, Kardiovaskular, Nefrologi, Hepatologi, Saluran Cerna, Onkologi, ICU, Paru, Obstetri), dipakai sebagai rujukan/saran otomatis di Langkah 1 Perencanaan Menu (lihat 4.1) dan dicentang di data pasien (lihat 3.1).</p>
 <ol class="steps">
     <li>Klik <b>+ Tambah Kategori Diagnosis Gizi</b>.</li>
-    <li>Isi <span class="field">Nama Kategori</span> (mis. "Gagal Ginjal tanpa Hemodialisis").</li>
-    <li>Pilih <span class="field">Basis Berat Badan</span> — BB Aktual, BB Ideal, atau BB Adjusted. Ini menentukan berat badan pasien mana yang dikalikan dengan faktor Protein per kgBB.</li>
-    <li>Isi <span class="field">Protein (g/kgBB) &mdash; batas bawah</span>, dan <span class="field">batas atas</span> kalau nilainya berupa rentang (mis. 0,6&ndash;0,8). Kalau nilainya tunggal (tidak berupa rentang), cukup isi batas bawah saja, kosongkan batas atas.</li>
-    <li>Isi <span class="field">Lemak (%) &mdash; batas bawah</span> dan <span class="field">batas atas</span> dengan cara yang sama.</li>
-    <li><i>(Opsional)</i> Isi <span class="field">Catatan</span> untuk keterangan tambahan (mis. "Karbohidrat mengikuti sisa energi").</li>
+    <li><i>(Opsional)</i> Isi <span class="field">Kelompok</span> (mis. "A. Endokrin &amp; Metabolik") — sekadar pengelompokan tampilan.</li>
+    <li>Isi <span class="field">Nama Diagnosis</span> (mis. "Gagal Ginjal tanpa Hemodialisis").</li>
+    <li>Pilih <span class="field">Basis Berat Badan</span> — BB Aktual, BB Ideal, atau BB Adjusted. Ini jadi <b>default</b> berat badan yang dikalikan dengan faktor Energi &amp; Protein per kgBB — nutrisionis tetap bisa mengganti basis ini sendiri saat mengisi Langkah 1 (lihat 4.1).</li>
+    <li><i>(Opsional)</i> Isi <span class="field">Energi (kkal/kgBB)</span> batas bawah/atas — kalau diisi, ini jadi cara tambahan menghitung Kalori (BB &times; kkal/kgBB) di Langkah 1. Kosongkan kalau energi untuk diagnosis ini lebih baik ditentukan cara lain (mis. Energi Basal, atau "Individual").</li>
+    <li>Isi <span class="field">Protein (g/kgBB)</span> batas bawah, dan batas atas kalau nilainya berupa rentang (mis. 0,6&ndash;0,8). Kalau nilainya tunggal, cukup isi batas bawah saja.</li>
+    <li>Isi <span class="field">Lemak (%)</span>, <i>(opsional)</i> <span class="field">Karbohidrat (%)</span>, <span class="field">Serat (g/hari)</span>, dan <span class="field">Cairan (mL/kgBB)</span> dengan cara yang sama (batas bawah/atas).</li>
+    <li><i>(Opsional)</i> Isi <span class="field">Diet Dasar</span> (mis. "Renal HD", "Hati", "ICU") — nama diet standar rumah sakit untuk diagnosis ini, sekadar catatan/label.</li>
+    <li><i>(Opsional)</i> Isi <span class="field">Catatan</span> untuk keterangan tambahan.</li>
     <li>Simpan.</li>
 </ol>
+<div class="box tip">Kolom <b>Karbohidrat (%)</b>, <b>Serat</b>, dan <b>Cairan</b> murni ditampilkan sebagai rujukan di Langkah 1 — Karbohidrat di wizard tetap selalu dihitung otomatis sebagai sisa energi (tidak diganti oleh rentang % ini), dan Serat/Cairan belum ada kolom pengisian otomatisnya di form Langkah 1, sekadar informasi tambahan untuk pertimbangan klinis.</div>
 <div class="box tip"><b>Kenapa nilai Protein/Lemak boleh berupa rentang?</b> Karena dalam praktiknya angka pastinya disesuaikan lagi oleh ahli gizi per pasien (mis. makin parah kondisinya, makin dekat ke batas bawah/atas). Sistem hanya menyarankan <b>titik tengah</b> rentang tersebut sebagai titik awal saat pasien cuma punya 1 diagnosis — nutrisionis tetap bebas menyesuaikan naik/turun sesuai kondisi pasien.</div>
 
 <h3>6.8 Faktor Stres/Aktivitas</h3>
@@ -460,6 +467,16 @@
     <li>Simpan.</li>
 </ol>
 <p>Begitu tersimpan, langsung muncul sebagai pilihan di dropdown "Atau Hitung dari Energi Basal &times; Faktor Stres" pada Langkah 1 Perencanaan Menu.</p>
+
+<h3>6.9 Modifikasi Diet</h3>
+<p><span class="menu-path">Master Data &rarr; Modifikasi Diet</span> — daftar label pembatasan makanan (mis. "Rendah Natrium", "Rendah Purin", "Tinggi Protein" — sudah terisi 19 modifikasi standar) beserta rekomendasi bahan makanan per kategori (Makanan Pokok, Protein Hewani, Protein Nabati, Sayuran, Buah, Lemak, Minuman/Keterangan). Dicentang di data pasien (lihat 3.1), tampil sebagai rujukan di Langkah 1 Perencanaan Menu (lihat 4.1).</p>
+<ol class="steps">
+    <li>Klik <b>+ Tambah Modifikasi Diet</b>.</li>
+    <li>Isi <span class="field">Nama Modifikasi</span> (mis. "Rendah Purin").</li>
+    <li><i>(Opsional)</i> Isi rekomendasi bahan per kategori (Makanan Pokok, Protein Hewani, Protein Nabati, Sayuran, Buah, Lemak) dan <span class="field">Minuman/Keterangan</span> — bebas teks, sekadar catatan rujukan.</li>
+    <li>Simpan.</li>
+</ol>
+<div class="box warn"><b>Modifikasi Diet murni label</b> — beda dengan Kategori Diagnosis Gizi (6.7), ini <b>tidak punya rumus angka</b> dan <b>tidak pernah mempengaruhi</b> hitungan Kalori/Protein/Lemak/Karbo. Bisa dicentang berapa pun bersamaan dengan Kategori Diagnosis Gizi — contoh: pasien Diabetes dengan Hipertensi bisa dicentang "DM tipe 2" (Kategori Diagnosis Gizi, ada rumus) + "Rendah Natrium" (Modifikasi Diet, cuma label) sekaligus, tanpa perlu bikin kombinasi diagnosis baru.</div>
 
 <!-- ============ 7. PENGATURAN ============ -->
 <div class="page-break"></div>
