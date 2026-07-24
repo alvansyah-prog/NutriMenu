@@ -82,37 +82,45 @@
         @method('PATCH')
 
         <div class="card">
-            <div class="card-title">Pilih Bahan Makanan untuk Lembar Cetak</div>
+            <div class="card-title">Pilih Bahan Makanan per Waktu Makan untuk Lembar Cetak</div>
             <div class="form-hint" style="margin-bottom:14px;">
-                Centang beberapa bahan saja per golongan (mis. 3-5) yang realistis untuk pasien ini — supaya lembar cetak tidak menampilkan puluhan pilihan sekaligus.
-                <b>Kalau tidak dicentang sama sekali untuk suatu golongan, lembar cetak akan menampilkan SEMUA bahan yang cocok</b> (perilaku lama, tetap aman untuk rencana yang sudah ada).
+                Untuk tiap waktu makan, centang beberapa bahan saja (mis. 3-5) per golongan yang realistis untuk pasien ini — supaya lembar cetak tidak menampilkan puluhan pilihan sekaligus, dan bisa beda-beda antar waktu makan (mis. bubur/roti untuk sarapan, nasi untuk makan siang).
+                <b>Kalau tidak dicentang sama sekali untuk suatu golongan di suatu waktu makan, lembar cetak akan menampilkan "Belum ada bahan makanan yang dipilih" untuk bagian itu</b> — bukan menampilkan semua pilihan lagi.
             </div>
-            @forelse ($bahanPerGolongan as $golonganId => $data)
-                <div style="margin-bottom:16px;">
-                    <div style="font-weight:600;color:var(--hijau-dark);margin-bottom:8px;">
-                        {{ $data['golongan']->nama }}{{ $data['golongan']->sub ? ' — '.$data['golongan']->sub : '' }}
+            @forelse ($bahanPerSlot as $slotIndex => $data)
+                <div style="margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--border);">
+                    <div style="font-weight:700;color:var(--hijau-dark);margin-bottom:10px;">
+                        {{ $data['slot']['nama'] }}{{ !empty($data['slot']['jam']) ? ' ('.$data['slot']['jam'].')' : '' }}
                     </div>
-                    @if ($data['bahans']->isEmpty())
-                        <div class="form-hint">Belum ada bahan makanan aktif untuk golongan ini (atau semua tersaring karena Modifikasi Diet pasien).</div>
-                    @else
-                        <div style="display:flex;flex-wrap:wrap;gap:8px 18px;">
-                            @foreach ($data['bahans'] as $bahan)
-                                <label class="checkbox-row" style="font-weight:400;font-size:13.5px;">
-                                    <input type="checkbox" name="bahan_pilihan[{{ $golonganId }}][]" value="{{ $bahan->id }}"
-                                        {{ in_array($bahan->id, $bahanPilihan[$golonganId] ?? []) ? 'checked' : '' }}>
-                                    {{ $bahan->nama }}
-                                    @if ($bahan->natrium_mg !== null || $bahan->kalium_mg !== null)
-                                        <small style="opacity:.65;">
-                                            ({{ $bahan->natrium_mg !== null ? 'Na '.number_format($bahan->natrium_mg,0).'mg' : '' }}{{ $bahan->natrium_mg !== null && $bahan->kalium_mg !== null ? ', ' : '' }}{{ $bahan->kalium_mg !== null ? 'K '.number_format($bahan->kalium_mg,0).'mg' : '' }})
-                                        </small>
-                                    @endif
-                                </label>
-                            @endforeach
+                    @foreach ($data['golongans'] as $entry)
+                        @php $golonganId = $entry['golongan']->id; @endphp
+                        <div style="margin-bottom:12px;padding-left:8px;">
+                            <div style="font-weight:600;font-size:13.5px;margin-bottom:6px;">
+                                {{ $entry['golongan']->nama }}{{ $entry['golongan']->sub ? ' — '.$entry['golongan']->sub : '' }}
+                            </div>
+                            @if ($entry['bahans']->isEmpty())
+                                <div class="form-hint">Belum ada bahan makanan aktif untuk golongan ini di waktu makan ini (atau semua tersaring karena Modifikasi Diet pasien).</div>
+                            @else
+                                <div style="display:flex;flex-wrap:wrap;gap:8px 18px;">
+                                    @foreach ($entry['bahans'] as $bahan)
+                                        <label class="checkbox-row" style="font-weight:400;font-size:13.5px;">
+                                            <input type="checkbox" name="bahan_pilihan[{{ $slotIndex }}][{{ $golonganId }}][]" value="{{ $bahan->id }}"
+                                                {{ in_array($bahan->id, $perencanaan->bahanTerpilihUntuk($slotIndex, $golonganId)) ? 'checked' : '' }}>
+                                            {{ $bahan->nama }}
+                                            @if ($bahan->natrium_mg !== null || $bahan->kalium_mg !== null)
+                                                <small style="opacity:.65;">
+                                                    ({{ $bahan->natrium_mg !== null ? 'Na '.number_format($bahan->natrium_mg,0).'mg' : '' }}{{ $bahan->natrium_mg !== null && $bahan->kalium_mg !== null ? ', ' : '' }}{{ $bahan->kalium_mg !== null ? 'K '.number_format($bahan->kalium_mg,0).'mg' : '' }})
+                                                </small>
+                                            @endif
+                                        </label>
+                                    @endforeach
+                                </div>
+                            @endif
                         </div>
-                    @endif
+                    @endforeach
                 </div>
             @empty
-                <div class="empty-state">Belum ada porsi golongan apa pun yang terisi di rencana ini.</div>
+                <div class="empty-state">Belum ada porsi apa pun yang terisi di rencana ini.</div>
             @endforelse
         </div>
 

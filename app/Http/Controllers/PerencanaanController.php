@@ -144,32 +144,45 @@ class PerencanaanController extends Controller
         $edukasiGrouped = Edukasi::query()->where('aktif', true)->orderBy('urutan')->get()->groupBy('kelompok');
         $edukasiTerpilih = $perencanaan->edukasi_ids ?? [];
 
-        // Golongan yang benar-benar dipakai (porsinya > 0 di slot mana pun),
-        // supaya nutrisionis cuma perlu memilih bahan untuk golongan yang relevan.
-        $golonganIdsDipakai = collect($perencanaan->porsi ?? [])
-            ->filter(fn ($slotMap) => collect($slotMap)->sum() > 0)
-            ->keys()
-            ->map(fn ($id) => (int) $id)
-            ->all();
-
         $pasienModifikasiDietIds = $perencanaan->pasien->modifikasiDiets->pluck('id')->all();
 
-        $bahanPerGolongan = Golongan::query()
-            ->whereIn('id', $golonganIdsDipakai)
+        $golongans = Golongan::query()
+            ->where('aktif', true)
             ->orderBy('urutan')
             ->with(['bahans' => fn ($q) => $q->where('aktif', true)->orderBy('urutan')])
-            ->get()
-            ->mapWithKeys(fn ($g) => [
-                $g->id => [
-                    'golongan' => $g,
-                    'bahans' => $g->bahans->filter(fn ($b) => $b->cocokUntukModifikasiDiet($pasienModifikasiDietIds))->values(),
-                ],
-            ]);
+            ->get();
+
+        // Susun daftar bahan yang boleh dipilih PER WAKTU MAKAN (bukan per
+        // golongan saja) — cuma untuk kombinasi slot+golongan yang porsinya
+        // benar-benar > 0, dan sudah tersaring waktu makan & Modifikasi Diet.
+        $bahanPerSlot = [];
+        foreach ($perencanaan->slots as $index => $slot) {
+            $waktuMakanId = $slot['waktu_makan_id'] ?? null;
+            $golonganDiSlot = [];
+
+            foreach ($golongans as $golongan) {
+                $jumlahPorsi = (float) ($perencanaan->porsi[$golongan->id][$index] ?? 0);
+                if ($jumlahPorsi <= 0) {
+                    continue;
+                }
+
+                $bahansEligible = $golongan->bahans
+                    ->filter(fn ($b) => $b->cocokUntukWaktu($waktuMakanId))
+                    ->filter(fn ($b) => $b->cocokUntukModifikasiDiet($pasienModifikasiDietIds))
+                    ->values();
+
+                $golonganDiSlot[] = ['golongan' => $golongan, 'bahans' => $bahansEligible];
+            }
+
+            if (!empty($golonganDiSlot)) {
+                $bahanPerSlot[$index] = ['slot' => $slot, 'golongans' => $golonganDiSlot];
+            }
+        }
 
         $bahanPilihan = $perencanaan->bahan_pilihan ?? [];
 
         return view('perencanaan.show', compact(
-            'perencanaan', 'aktual', 'edukasiGrouped', 'edukasiTerpilih', 'bahanPerGolongan', 'bahanPilihan'
+            'perencanaan', 'aktual', 'edukasiGrouped', 'edukasiTerpilih', 'bahanPerSlot', 'bahanPilihan'
         ));
     }
 
@@ -181,7 +194,8 @@ class PerencanaanController extends Controller
             'edukasi_ids.*' => ['integer'],
             'bahan_pilihan' => ['nullable', 'array'],
             'bahan_pilihan.*' => ['array'],
-            'bahan_pilihan.*.*' => ['integer', 'exists:bahans,id'],
+            'bahan_pilihan.*.*' => ['array'],
+            'bahan_pilihan.*.*.*' => ['integer', 'exists:bahans,id'],
         ]);
 
         $perencanaan->update([

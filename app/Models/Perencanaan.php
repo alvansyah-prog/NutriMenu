@@ -27,6 +27,28 @@ class Perencanaan extends Model
     }
 
     /**
+     * Ambil daftar ID bahan yang dipilih untuk slot+golongan tertentu, dengan
+     * aman terhadap format lama (sebelum bahan_pilihan dipecah per waktu
+     * makan, strukturnya cuma {golongan_id: [bahan_id]} tanpa slot) — kalau
+     * data yang tersimpan ternyata bukan array di level yang diharapkan,
+     * dianggap belum ada yang dipilih (bukan error).
+     */
+    public function bahanTerpilihUntuk($slotIndex, $golonganId): array
+    {
+        $level1 = $this->bahan_pilihan[$slotIndex] ?? null;
+        if (!is_array($level1)) {
+            return [];
+        }
+
+        $level2 = $level1[$golonganId] ?? null;
+        if (!is_array($level2)) {
+            return [];
+        }
+
+        return array_map('intval', $level2);
+    }
+
+    /**
      * Hitung rekap aktual (energi/protein/lemak/karbo total & per slot)
      * berdasarkan porsi tersimpan dan nilai gizi golongan saat ini.
      */

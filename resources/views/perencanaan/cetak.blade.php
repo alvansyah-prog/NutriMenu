@@ -87,6 +87,7 @@
             margin-top: 1px;
         }
         .kategori-isi { font-size: 13.5px; line-height: 1.5; }
+        .kategori-isi.kategori-kosong { font-style: italic; color: #999; }
 
         .ide-masakan {
             margin-top: 10px;
@@ -183,14 +184,15 @@
             </div>
 
             @php
-                $bahanPilihan = $perencanaan->bahan_pilihan ?? [];
-                // Kalau nutrisionis sudah memilih bahan spesifik untuk golongan ini
-                // (lihat halaman Hasil Perencanaan), batasi cuma ke pilihan itu.
-                // Kalau belum pernah dipilih sama sekali, tampilkan semua yang cocok
-                // (perilaku lama) — supaya rencana lama tetap jalan seperti biasa.
-                $cocokPilihan = function ($golonganId, $bahanId) use ($bahanPilihan) {
-                    $dipilih = $bahanPilihan[$golonganId] ?? [];
-                    return empty($dipilih) || in_array($bahanId, $dipilih);
+                // Bahan yang boleh tampil HARUS sudah dicentang nutrisionis di
+                // halaman Hasil Perencanaan, per waktu makan & per golongan.
+                // Kalau belum pernah dicentang sama sekali untuk kombinasi itu,
+                // JANGAN tampilkan bahan apa pun — biarkan kosong / beri pesan
+                // "Belum ada bahan makanan yang dipilih" (bukan tampilkan semua).
+                // bahanTerpilihUntuk() juga aman terhadap data format lama
+                // (sebelum dipecah per waktu makan) — dianggap belum dipilih.
+                $cocokPilihan = function ($slotIndex, $golonganId, $bahanId) use ($perencanaan) {
+                    return in_array($bahanId, $perencanaan->bahanTerpilihUntuk($slotIndex, $golonganId));
                 };
 
                 $formatBahan = function ($b, $porsi) {
@@ -236,16 +238,14 @@
                                         ->flatMap(fn ($entry) => $entry['golongan']->bahans
                                             ->filter(fn ($b) => $b->cocokUntukWaktu($waktuId))
                                             ->filter(fn ($b) => $b->cocokUntukModifikasiDiet($pasienModifikasiDietIds))
-                                            ->filter(fn ($b) => $cocokPilihan($entry['golongan']->id, $b->id))
+                                            ->filter(fn ($b) => $cocokPilihan($index, $entry['golongan']->id, $b->id))
                                             ->map(fn ($b) => $formatBahan($b, $entry['porsi'])))
                                         ->implode(' / ');
                                 @endphp
-                                @if ($camilanTeks !== '')
-                                    <div class="kategori-row">
-                                        <span class="chip">Camilan</span>
-                                        <span class="kategori-isi">{{ $camilanTeks }}</span>
-                                    </div>
-                                @endif
+                                <div class="kategori-row">
+                                    <span class="chip">Camilan</span>
+                                    <span class="kategori-isi{{ $camilanTeks === '' ? ' kategori-kosong' : '' }}">{{ $camilanTeks !== '' ? $camilanTeks : 'Belum ada bahan makanan yang dipilih' }}</span>
+                                </div>
                             @else
                                 @foreach ($porsiSlot as $entry)
                                     @php
@@ -254,16 +254,14 @@
                                         $bahanTeks = $golongan->bahans
                                             ->filter(fn ($b) => $b->cocokUntukWaktu($waktuId))
                                             ->filter(fn ($b) => $b->cocokUntukModifikasiDiet($pasienModifikasiDietIds))
-                                            ->filter(fn ($b) => $cocokPilihan($golongan->id, $b->id))
+                                            ->filter(fn ($b) => $cocokPilihan($index, $golongan->id, $b->id))
                                             ->map(fn ($b) => $formatBahan($b, $porsi))
                                             ->implode(' / ');
                                     @endphp
-                                    @if ($bahanTeks !== '')
-                                        <div class="kategori-row">
-                                            <span class="chip">{{ $golongan->label_output }}</span>
-                                            <span class="kategori-isi">{{ $bahanTeks }}</span>
-                                        </div>
-                                    @endif
+                                    <div class="kategori-row">
+                                        <span class="chip">{{ $golongan->label_output }}</span>
+                                        <span class="kategori-isi{{ $bahanTeks === '' ? ' kategori-kosong' : '' }}">{{ $bahanTeks !== '' ? $bahanTeks : 'Belum ada bahan makanan yang dipilih' }}</span>
+                                    </div>
                                 @endforeach
                             @endif
 
