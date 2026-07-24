@@ -165,8 +165,9 @@ class PerencanaanController extends Controller
 
     public function cetak(Perencanaan $perencanaan): View
     {
-        $perencanaan->load('pasien');
+        $perencanaan->load(['pasien.modifikasiDiets']);
         $aktual = $perencanaan->hitungAktual();
+        $pasienModifikasiDietIds = $perencanaan->pasien->modifikasiDiets->pluck('id')->all();
 
         $golongans = Golongan::query()->where('aktif', true)->with(['bahans' => function ($q) {
             $q->where('aktif', true)->orderBy('urutan');
@@ -186,7 +187,8 @@ class PerencanaanController extends Controller
         ];
 
         return view('perencanaan.cetak', compact(
-            'perencanaan', 'aktual', 'golongans', 'ideMasakan', 'edukasiTerpilih', 'lokasiPraktiks', 'waktuMakans', 'dokter'
+            'perencanaan', 'aktual', 'golongans', 'ideMasakan', 'edukasiTerpilih', 'lokasiPraktiks', 'waktuMakans', 'dokter',
+            'pasienModifikasiDietIds'
         ));
     }
 

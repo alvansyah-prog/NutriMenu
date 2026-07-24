@@ -13,6 +13,7 @@ class Bahan extends Model
         'gram' => 'float',
         'urt_jumlah' => 'float',
         'waktu_ids' => 'array',
+        'modifikasi_diet_larangan_ids' => 'array',
         'urutan' => 'integer',
         'aktif' => 'boolean',
     ];
@@ -33,6 +34,18 @@ class Bahan extends Model
         }
 
         return in_array($waktuMakanId, $this->waktu_ids);
+    }
+
+    // Bahan ini boleh disarankan untuk pasien kalau tidak satupun Modifikasi
+    // Diet pasien (mis. Rendah Natrium) ada di daftar larangan bahan ini.
+    // Default aman: kalau larangannya kosong, bahan ini cocok untuk siapa saja.
+    public function cocokUntukModifikasiDiet(array $pasienModifikasiDietIds): bool
+    {
+        if (empty($this->modifikasi_diet_larangan_ids) || empty($pasienModifikasiDietIds)) {
+            return true;
+        }
+
+        return empty(array_intersect($this->modifikasi_diet_larangan_ids, $pasienModifikasiDietIds));
     }
 
     public function gramScaled(float $porsi): ?float

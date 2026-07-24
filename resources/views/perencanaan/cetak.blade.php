@@ -225,6 +225,7 @@
                                     $camilanTeks = collect($porsiSlot)
                                         ->flatMap(fn ($entry) => $entry['golongan']->bahans
                                             ->filter(fn ($b) => $b->cocokUntukWaktu($waktuId))
+                                            ->filter(fn ($b) => $b->cocokUntukModifikasiDiet($pasienModifikasiDietIds))
                                             ->map(fn ($b) => $formatBahan($b, $entry['porsi'])))
                                         ->implode(' / ');
                                 @endphp
@@ -241,6 +242,7 @@
                                         $porsi = $entry['porsi'];
                                         $bahanTeks = $golongan->bahans
                                             ->filter(fn ($b) => $b->cocokUntukWaktu($waktuId))
+                                            ->filter(fn ($b) => $b->cocokUntukModifikasiDiet($pasienModifikasiDietIds))
                                             ->map(fn ($b) => $formatBahan($b, $porsi))
                                             ->implode(' / ');
                                     @endphp

@@ -55,6 +55,7 @@ return [
                 ['key' => 'urt_jumlah', 'label' => 'Jumlah URT / porsi', 'type' => 'number', 'step' => '0.01', 'required' => false, 'placeholder' => 'mis. 0.5 atau 6'],
                 ['key' => 'urt_satuan', 'label' => 'Satuan URT', 'type' => 'text', 'required' => false, 'placeholder' => 'mis. sendok makan, potong sedang'],
                 ['key' => 'waktu_ids', 'label' => 'Khusus Waktu Makan', 'type' => 'multiselect', 'required' => false, 'hint' => 'Kosongkan = cocok untuk semua waktu makan'],
+                ['key' => 'modifikasi_diet_larangan_ids', 'label' => 'Tidak Cocok untuk Modifikasi Diet', 'type' => 'multiselect', 'required' => false, 'hint' => 'Centang Modifikasi Diet yang HARUS menghindari bahan ini (mis. ikan asin dicentang "Rendah Natrium"). Kosongkan = cocok untuk semua kondisi.'],
                 ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
             ],
             'columns' => ['nama', 'golongan', 'gram', 'urt'],
