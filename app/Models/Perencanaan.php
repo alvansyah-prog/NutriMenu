@@ -17,6 +17,7 @@ class Perencanaan extends Model
         'karbo' => 'float',
         'slots' => 'array',
         'porsi' => 'array',
+        'bahan_pilihan' => 'array',
         'edukasi_ids' => 'array',
     ];
 

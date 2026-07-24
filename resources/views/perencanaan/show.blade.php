@@ -82,6 +82,41 @@
         @method('PATCH')
 
         <div class="card">
+            <div class="card-title">Pilih Bahan Makanan untuk Lembar Cetak</div>
+            <div class="form-hint" style="margin-bottom:14px;">
+                Centang beberapa bahan saja per golongan (mis. 3-5) yang realistis untuk pasien ini — supaya lembar cetak tidak menampilkan puluhan pilihan sekaligus.
+                <b>Kalau tidak dicentang sama sekali untuk suatu golongan, lembar cetak akan menampilkan SEMUA bahan yang cocok</b> (perilaku lama, tetap aman untuk rencana yang sudah ada).
+            </div>
+            @forelse ($bahanPerGolongan as $golonganId => $data)
+                <div style="margin-bottom:16px;">
+                    <div style="font-weight:600;color:var(--hijau-dark);margin-bottom:8px;">
+                        {{ $data['golongan']->nama }}{{ $data['golongan']->sub ? ' — '.$data['golongan']->sub : '' }}
+                    </div>
+                    @if ($data['bahans']->isEmpty())
+                        <div class="form-hint">Belum ada bahan makanan aktif untuk golongan ini (atau semua tersaring karena Modifikasi Diet pasien).</div>
+                    @else
+                        <div style="display:flex;flex-wrap:wrap;gap:8px 18px;">
+                            @foreach ($data['bahans'] as $bahan)
+                                <label class="checkbox-row" style="font-weight:400;font-size:13.5px;">
+                                    <input type="checkbox" name="bahan_pilihan[{{ $golonganId }}][]" value="{{ $bahan->id }}"
+                                        {{ in_array($bahan->id, $bahanPilihan[$golonganId] ?? []) ? 'checked' : '' }}>
+                                    {{ $bahan->nama }}
+                                    @if ($bahan->natrium_mg !== null || $bahan->kalium_mg !== null)
+                                        <small style="opacity:.65;">
+                                            ({{ $bahan->natrium_mg !== null ? 'Na '.number_format($bahan->natrium_mg,0).'mg' : '' }}{{ $bahan->natrium_mg !== null && $bahan->kalium_mg !== null ? ', ' : '' }}{{ $bahan->kalium_mg !== null ? 'K '.number_format($bahan->kalium_mg,0).'mg' : '' }})
+                                        </small>
+                                    @endif
+                                </label>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            @empty
+                <div class="empty-state">Belum ada porsi golongan apa pun yang terisi di rencana ini.</div>
+            @endforelse
+        </div>
+
+        <div class="card">
             <div class="card-title">Edukasi</div>
             @forelse ($edukasiGrouped as $kelompok => $daftar)
                 <div style="margin-bottom:16px;">

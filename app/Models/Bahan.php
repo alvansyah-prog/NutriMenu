@@ -12,6 +12,8 @@ class Bahan extends Model
     protected $casts = [
         'gram' => 'float',
         'urt_jumlah' => 'float',
+        'natrium_mg' => 'float',
+        'kalium_mg' => 'float',
         'waktu_ids' => 'array',
         'modifikasi_diet_larangan_ids' => 'array',
         'urutan' => 'integer',

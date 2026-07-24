@@ -183,6 +183,16 @@
             </div>
 
             @php
+                $bahanPilihan = $perencanaan->bahan_pilihan ?? [];
+                // Kalau nutrisionis sudah memilih bahan spesifik untuk golongan ini
+                // (lihat halaman Hasil Perencanaan), batasi cuma ke pilihan itu.
+                // Kalau belum pernah dipilih sama sekali, tampilkan semua yang cocok
+                // (perilaku lama) — supaya rencana lama tetap jalan seperti biasa.
+                $cocokPilihan = function ($golonganId, $bahanId) use ($bahanPilihan) {
+                    $dipilih = $bahanPilihan[$golonganId] ?? [];
+                    return empty($dipilih) || in_array($bahanId, $dipilih);
+                };
+
                 $formatBahan = function ($b, $porsi) {
                     $gram = $b->gramScaled($porsi);
                     $urt = $b->urtScaled($porsi);
@@ -226,6 +236,7 @@
                                         ->flatMap(fn ($entry) => $entry['golongan']->bahans
                                             ->filter(fn ($b) => $b->cocokUntukWaktu($waktuId))
                                             ->filter(fn ($b) => $b->cocokUntukModifikasiDiet($pasienModifikasiDietIds))
+                                            ->filter(fn ($b) => $cocokPilihan($entry['golongan']->id, $b->id))
                                             ->map(fn ($b) => $formatBahan($b, $entry['porsi'])))
                                         ->implode(' / ');
                                 @endphp
@@ -243,6 +254,7 @@
                                         $bahanTeks = $golongan->bahans
                                             ->filter(fn ($b) => $b->cocokUntukWaktu($waktuId))
                                             ->filter(fn ($b) => $b->cocokUntukModifikasiDiet($pasienModifikasiDietIds))
+                                            ->filter(fn ($b) => $cocokPilihan($golongan->id, $b->id))
                                             ->map(fn ($b) => $formatBahan($b, $porsi))
                                             ->implode(' / ');
                                     @endphp

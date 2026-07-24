@@ -138,13 +138,39 @@ class PerencanaanController extends Controller
 
     public function show(Perencanaan $perencanaan): View
     {
-        $perencanaan->load('pasien');
+        $perencanaan->load(['pasien.modifikasiDiets']);
         $aktual = $perencanaan->hitungAktual();
 
         $edukasiGrouped = Edukasi::query()->where('aktif', true)->orderBy('urutan')->get()->groupBy('kelompok');
         $edukasiTerpilih = $perencanaan->edukasi_ids ?? [];
 
-        return view('perencanaan.show', compact('perencanaan', 'aktual', 'edukasiGrouped', 'edukasiTerpilih'));
+        // Golongan yang benar-benar dipakai (porsinya > 0 di slot mana pun),
+        // supaya nutrisionis cuma perlu memilih bahan untuk golongan yang relevan.
+        $golonganIdsDipakai = collect($perencanaan->porsi ?? [])
+            ->filter(fn ($slotMap) => collect($slotMap)->sum() > 0)
+            ->keys()
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $pasienModifikasiDietIds = $perencanaan->pasien->modifikasiDiets->pluck('id')->all();
+
+        $bahanPerGolongan = Golongan::query()
+            ->whereIn('id', $golonganIdsDipakai)
+            ->orderBy('urutan')
+            ->with(['bahans' => fn ($q) => $q->where('aktif', true)->orderBy('urutan')])
+            ->get()
+            ->mapWithKeys(fn ($g) => [
+                $g->id => [
+                    'golongan' => $g,
+                    'bahans' => $g->bahans->filter(fn ($b) => $b->cocokUntukModifikasiDiet($pasienModifikasiDietIds))->values(),
+                ],
+            ]);
+
+        $bahanPilihan = $perencanaan->bahan_pilihan ?? [];
+
+        return view('perencanaan.show', compact(
+            'perencanaan', 'aktual', 'edukasiGrouped', 'edukasiTerpilih', 'bahanPerGolongan', 'bahanPilihan'
+        ));
     }
 
     public function update(Request $request, Perencanaan $perencanaan): RedirectResponse
@@ -153,11 +179,15 @@ class PerencanaanController extends Controller
             'catatan' => ['nullable', 'string'],
             'edukasi_ids' => ['nullable', 'array'],
             'edukasi_ids.*' => ['integer'],
+            'bahan_pilihan' => ['nullable', 'array'],
+            'bahan_pilihan.*' => ['array'],
+            'bahan_pilihan.*.*' => ['integer', 'exists:bahans,id'],
         ]);
 
         $perencanaan->update([
             'catatan' => $data['catatan'] ?? null,
             'edukasi_ids' => $data['edukasi_ids'] ?? [],
+            'bahan_pilihan' => $data['bahan_pilihan'] ?? [],
         ]);
 
         return back()->with('success', 'Perencanaan berhasil disimpan.');

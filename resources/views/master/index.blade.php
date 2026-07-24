@@ -62,6 +62,10 @@
                                         @case('urt')
                                             {{ $item->urt_jumlah !== null ? rtrim(rtrim(number_format($item->urt_jumlah, 2), '0'), '.').' '.$item->urt_satuan : '-' }}
                                             @break
+                                        @case('natrium_mg')
+                                        @case('kalium_mg')
+                                            {{ $item->$col !== null ? number_format($item->$col, 1).' mg' : '-' }}
+                                            @break
                                         @case('persen_default')
                                             {{ number_format($item->persen_default, 2) }}%
                                             @break

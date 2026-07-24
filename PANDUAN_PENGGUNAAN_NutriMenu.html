@@ -323,6 +323,9 @@
 <p>Setelah disimpan, Anda akan diarahkan ke halaman detail rencana yang menampilkan tabel <b>Target vs Aktual</b> — energi, protein, lemak, karbohidrat total, dan juga rincian per waktu makan (kolom Jam / Persen / Target (kkal) / Aktual (kkal)).</p>
 <div class="box warn">Kolom <b>Aktual</b> di sini dihitung dari porsi yang benar-benar diisi di Langkah 3 — bukan dari persen di Langkah 2. Kalau sebuah waktu makan persennya 0% tapi Aktual-nya tidak 0, berarti ada porsi nyangkut dari pengisian sebelumnya; sejak revisi terakhir hal ini sudah tidak bisa terjadi lagi karena kolom porsinya otomatis terkunci saat 0%.</div>
 
+<p>Di halaman yang sama ada kartu <b>"Pilih Bahan Makanan untuk Lembar Cetak"</b> — satu per satu golongan yang dipakai di rencana ini menampilkan daftar bahan yang boleh disarankan (sudah tersaring otomatis sesuai Modifikasi Diet pasien). Centang beberapa saja (mis. 3-5) yang realistis untuk pasien ini, lalu klik <b>Simpan</b>.</p>
+<div class="box tip"><b>Kenapa perlu memilih dulu?</b> Kalau tidak dipilih sama sekali, lembar cetak akan menampilkan <b>semua</b> bahan yang cocok untuk golongan itu (bisa puluhan pilihan) — pasien tidak realistis bisa gonta-ganti sebanyak itu. Dengan memilih 3-5 dulu di sini, lembar cetak jadi lebih ringkas dan sesuai kebiasaan makan pasien (mis. nasi/bubur/roti untuk sarapan orang Indonesia). Kalau ada golongan yang belum dicentang bahan apa pun, golongan itu tetap menampilkan semua pilihan seperti biasa (aman untuk rencana lama yang belum pernah diisi).</div>
+
 <h3>4.5 Mencetak Lembar Saran Makan</h3>
 <p>Dari halaman detail rencana (atau dari Riwayat), klik <b>Cetak Saran Makan</b>. Lembar ini menampilkan:</p>
 <ul>
@@ -406,7 +409,9 @@
     <li>Isi <span class="field">Nama Bahan</span>.</li>
     <li>Isi <span class="field">Berat (gram) / porsi</span> — berapa gram bahan ini setara 1 porsi penukar golongannya.</li>
     <li>Isi <span class="field">Jumlah URT / porsi</span> dan <span class="field">Satuan URT</span> — takaran rumah tangga, mis. "6" &amp; "sendok makan", atau "0,5" &amp; "gelas".</li>
+    <li><i>(Opsional)</i> Isi <span class="field">Natrium (mg) / porsi</span> dan <span class="field">Kalium (mg) / porsi</span> kalau datanya ada — dipakai sebagai rujukan angka mikronutrien saat memilih bahan makanan untuk pasien (lihat 4.4), khususnya untuk pasien Rendah Natrium/Hipertensi atau Rendah Kalium/Gagal Ginjal.</li>
     <li><span class="field">Khusus Waktu Makan</span> — <b>kosongkan</b> supaya bahan ini muncul di semua waktu makan (termasuk selingan). Kalau bahan ini hanya cocok untuk waktu makan tertentu (misalnya bahan mentah yang harus dimasak dulu, sebaiknya tidak disarankan sebagai camilan), centang hanya waktu makan utama yang sesuai.</li>
+    <li><span class="field">Tidak Cocok untuk Modifikasi Diet</span> — centang Modifikasi Diet (lihat 6.9) yang harus menghindari bahan ini (mis. "Ikan asin" dicentang "Rendah Natrium"). Bahan ini otomatis tidak akan disarankan lagi untuk pasien dengan Modifikasi Diet yang dicentang di sini. Kosongkan kalau bahan ini aman untuk semua kondisi.</li>
     <li>Klik <b>Simpan</b>.</li>
 </ol>
 <div class="box tip">Bahan makanan baru otomatis muncul sebagai pilihan di dropdown Food Recall <i>dan</i> ikut dipertimbangkan sebagai alternatif bahan di lembar cetak Perencanaan Menu — tidak perlu diatur dua kali.</div>
