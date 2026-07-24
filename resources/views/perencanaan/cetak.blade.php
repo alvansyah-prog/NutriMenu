@@ -198,14 +198,33 @@
                 $formatBahan = function ($b, $porsi) {
                     $gram = $b->gramScaled($porsi);
                     $urt = $b->urtScaled($porsi);
+
+                    $ukuran = null;
                     if ($gram !== null && $urt !== null) {
-                        return "{$b->nama} (" . rtrim(rtrim(number_format($gram, 1), '0'), '.') . " g / {$urt})";
+                        $ukuran = rtrim(rtrim(number_format($gram, 1), '0'), '.') . ' g / ' . $urt;
                     } elseif ($gram !== null) {
-                        return "{$b->nama} (" . rtrim(rtrim(number_format($gram, 1), '0'), '.') . " g)";
+                        $ukuran = rtrim(rtrim(number_format($gram, 1), '0'), '.') . ' g';
                     } elseif ($urt !== null) {
-                        return "{$b->nama} ({$urt})";
+                        $ukuran = $urt;
                     }
-                    return $b->nama;
+
+                    // Natrium/Kalium tersimpan sebagai nilai per 1 porsi — ikut
+                    // diskalakan sesuai jumlah porsi bahan ini, sama seperti gram.
+                    $gizi = [];
+                    if ($b->natrium_mg !== null) {
+                        $gizi[] = 'Na ' . number_format($b->natrium_mg * $porsi, 0) . 'mg';
+                    }
+                    if ($b->kalium_mg !== null) {
+                        $gizi[] = 'K ' . number_format($b->kalium_mg * $porsi, 0) . 'mg';
+                    }
+
+                    $keterangan = array_filter([$ukuran, $gizi ? implode(', ', $gizi) : null]);
+
+                    if (empty($keterangan)) {
+                        return $b->nama;
+                    }
+
+                    return "{$b->nama} (" . implode('; ', $keterangan) . ')';
                 };
             @endphp
 
