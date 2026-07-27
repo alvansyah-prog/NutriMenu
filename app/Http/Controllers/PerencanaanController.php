@@ -55,7 +55,7 @@ class PerencanaanController extends Controller
         );
 
         $templatePorsis = TemplatePorsi::query()->where('aktif', true)->orderBy('urutan')->get(
-            ['id', 'nama', 'kalori_acuan', 'kategori', 'porsi_per_golongan']
+            ['id', 'nama', 'kalori_acuan', 'protein_acuan', 'kategori', 'porsi_per_golongan']
         );
 
         $kategoriDiagnosisGizis = KategoriDiagnosisGizi::query()->where('aktif', true)->orderBy('urutan')->get(
@@ -83,6 +83,12 @@ class PerencanaanController extends Controller
                     'protein' => $sumber->protein,
                     'lemak' => $sumber->lemak,
                     'karbo' => $sumber->karbo,
+                    'bb_acuan_manual' => $sumber->bb_acuan_manual,
+                    'bb_acuan_sumber' => $sumber->bb_acuan_sumber,
+                    'energi_manual_kkal_per_kgbb' => $sumber->energi_manual_kkal_per_kgbb,
+                    'energi_sumber' => $sumber->energi_sumber,
+                    'protein_sumber' => $sumber->protein_sumber,
+                    'macro_priority' => $sumber->macro_priority,
                     'cairan' => $sumber->cairan,
                     'slots' => $sumber->slots,
                     'porsi' => $sumber->porsi,
@@ -118,6 +124,12 @@ class PerencanaanController extends Controller
             'protein' => ['required', 'numeric', 'min:0'],
             'lemak' => ['required', 'numeric', 'min:0'],
             'karbo' => ['required', 'numeric', 'min:0'],
+            'bb_acuan_manual' => ['nullable', 'numeric', 'min:0'],
+            'bb_acuan_sumber' => ['nullable', 'in:otomatis,manual'],
+            'energi_manual_kkal_per_kgbb' => ['nullable', 'numeric', 'min:0'],
+            'energi_sumber' => ['nullable', 'in:otomatis,manual'],
+            'protein_sumber' => ['nullable', 'in:otomatis,manual'],
+            'macro_priority' => ['nullable', 'in:lemak,karbo'],
             'cairan' => ['nullable', 'string', 'max:255'],
             'slots' => ['required', 'array', 'min:1'],
             'slots.*.waktu_makan_id' => ['nullable', 'integer'],
@@ -152,12 +164,19 @@ class PerencanaanController extends Controller
             ->with(['bahans' => fn ($q) => $q->where('aktif', true)->orderBy('urutan')])
             ->get();
 
+        $waktuMakans = WaktuMakan::query()->get()->keyBy('id');
+
         // Susun daftar bahan yang boleh dipilih PER WAKTU MAKAN (bukan per
         // golongan saja) — cuma untuk kombinasi slot+golongan yang porsinya
         // benar-benar > 0, dan sudah tersaring waktu makan & Modifikasi Diet.
+        // Slot bertipe "selingan" ditandai tersendiri (tipeSlot) supaya di
+        // tampilan bisa dirender sebagai satu daftar rata tanpa header
+        // Golongan — dokter tetap memilih satu-satu bahan per pasien lewat
+        // checkbox yang sama (bahan_pilihan), cuma tampilannya yang beda.
         $bahanPerSlot = [];
         foreach ($perencanaan->slots as $index => $slot) {
             $waktuMakanId = $slot['waktu_makan_id'] ?? null;
+            $tipeSlot = ($waktuMakanId ? $waktuMakans->get($waktuMakanId)?->tipe : null) ?? 'utama';
             $golonganDiSlot = [];
 
             foreach ($golongans as $golongan) {
@@ -175,7 +194,7 @@ class PerencanaanController extends Controller
             }
 
             if (!empty($golonganDiSlot)) {
-                $bahanPerSlot[$index] = ['slot' => $slot, 'golongans' => $golonganDiSlot];
+                $bahanPerSlot[$index] = ['slot' => $slot, 'tipe' => $tipeSlot, 'golongans' => $golonganDiSlot];
             }
         }
 

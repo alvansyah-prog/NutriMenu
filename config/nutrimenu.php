@@ -8,6 +8,7 @@ use App\Models\IdeMasakan;
 use App\Models\KategoriDiagnosisGizi;
 use App\Models\ModifikasiDiet;
 use App\Models\StandarKalori;
+use App\Models\TkpiMakanan;
 use App\Models\WaktuMakan;
 
 return [
@@ -61,6 +62,42 @@ return [
                 ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
             ],
             'columns' => ['nama', 'golongan', 'gram', 'urt', 'natrium_mg', 'kalium_mg'],
+        ],
+
+        'tkpi' => [
+            'label' => 'TKPI (Tabel Komposisi Pangan Indonesia)',
+            'model' => TkpiMakanan::class,
+            'order_by' => 'nama',
+            'fields' => [
+                ['key' => 'kode', 'label' => 'Kode TKPI', 'type' => 'text', 'required' => true],
+                ['key' => 'nama', 'label' => 'Nama Bahan', 'type' => 'text', 'required' => true],
+                ['key' => 'kategori', 'label' => 'Kategori', 'type' => 'datalist', 'required' => false, 'placeholder' => 'mis. Serealia, Buah, Ikan/Kerang/Udang'],
+                ['key' => 'bdd_persen', 'label' => 'BDD (%) — Berat Dapat Dimakan', 'type' => 'number', 'step' => '1', 'required' => false],
+                ['key' => 'sumber_pustaka', 'label' => 'Sumber Pustaka', 'type' => 'text', 'required' => false, 'placeholder' => 'mis. DABM-1964, KZGM-2001'],
+                ['key' => 'energi_kkal', 'label' => 'Energi (kkal) / 100g', 'type' => 'number', 'step' => '0.1', 'required' => false],
+                ['key' => 'protein_g', 'label' => 'Protein (g) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
+                ['key' => 'lemak_g', 'label' => 'Lemak (g) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
+                ['key' => 'karbohidrat_g', 'label' => 'Karbohidrat (g) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
+                ['key' => 'serat_g', 'label' => 'Serat (g) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
+                ['key' => 'air_g', 'label' => 'Air (g) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
+                ['key' => 'abu_g', 'label' => 'Abu (g) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
+                ['key' => 'kalsium_mg', 'label' => 'Kalsium (mg) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
+                ['key' => 'fosfor_mg', 'label' => 'Fosfor (mg) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
+                ['key' => 'besi_mg', 'label' => 'Besi (mg) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
+                ['key' => 'natrium_mg', 'label' => 'Natrium (mg) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
+                ['key' => 'kalium_mg', 'label' => 'Kalium (mg) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
+                ['key' => 'tembaga_mg', 'label' => 'Tembaga (mg) / 100g', 'type' => 'number', 'step' => '0.001', 'required' => false],
+                ['key' => 'seng_mg', 'label' => 'Seng/Zinc (mg) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
+                ['key' => 'retinol_mcg', 'label' => 'Retinol (mcg) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
+                ['key' => 'betakaroten_mcg', 'label' => 'Betakaroten (mcg) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
+                ['key' => 'karotentotal_mcg', 'label' => 'Karoten Total (mcg) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
+                ['key' => 'tiamin_mg', 'label' => 'Tiamin/B1 (mg) / 100g', 'type' => 'number', 'step' => '0.001', 'required' => false],
+                ['key' => 'riboflavin_mg', 'label' => 'Riboflavin/B2 (mg) / 100g', 'type' => 'number', 'step' => '0.001', 'required' => false],
+                ['key' => 'niasin_mg', 'label' => 'Niasin (mg) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
+                ['key' => 'vitamin_c_mg', 'label' => 'Vitamin C (mg) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
+                ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
+            ],
+            'columns' => ['kode', 'nama', 'kategori', 'energi_kkal', 'protein_g', 'lemak_g', 'karbohidrat_g'],
         ],
 
         'waktu-makan' => [

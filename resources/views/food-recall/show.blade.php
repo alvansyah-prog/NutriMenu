@@ -25,6 +25,9 @@
                     {{ $foodRecall->pasien->usia }} th &middot;
                     {{ $foodRecall->pasien->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan' }} &middot;
                     Tanggal recall: {{ $foodRecall->tanggal->translatedFormat('d F Y') }}
+                    @if ($foodRecall->perencanaan)
+                        &middot; Target diambil dari Perencanaan {{ $foodRecall->perencanaan->tanggal->translatedFormat('d F Y') }}
+                    @endif
                 </div>
             </div>
             <form method="POST" action="{{ route('food-recall.destroy', $foodRecall) }}" onsubmit="return confirm('Hapus food recall ini?');">
@@ -54,9 +57,22 @@
                         <td>{{ $foodRecall->lemak_target ? number_format($foodRecall->lemak_target, 1) : '-' }}</td>
                         <td>{{ $foodRecall->karbo_target ? number_format($foodRecall->karbo_target, 1) : '-' }}</td>
                     </tr>
+                    <tr>
+                        <td><strong>Kesimpulan</strong></td>
+                        @foreach (['energi', 'protein', 'lemak', 'karbo'] as $komponen)
+                            <td>
+                                @if ($aktual['verdict'][$komponen])
+                                    <span class="badge {{ ['Kurang' => 'badge-gray', 'Sesuai' => 'badge-green', 'Berlebih' => 'badge-red'][$aktual['verdict'][$komponen]] ?? 'badge-gray' }}">{{ $aktual['verdict'][$komponen] }}</span>
+                                @else
+                                    <span class="form-hint">-</span>
+                                @endif
+                            </td>
+                        @endforeach
+                    </tr>
                 @endif
             </tbody>
         </table>
+        <div class="form-hint" style="margin-top:6px;">Kesimpulan: &lt;90% target = Kurang, 90-110% = Sesuai, &gt;110% = Berlebih.</div>
     </div>
 
     <div class="card">
@@ -75,6 +91,8 @@
                                     {{ $r['nama_tampil'] }}
                                     @if ($r['golongan'])
                                         <span class="form-hint">({{ $r['golongan']->nama_lengkap }})</span>
+                                    @elseif ($r['item']->tkpi_makanan_id)
+                                        <span class="form-hint">(TKPI)</span>
                                     @else
                                         <span class="form-hint">(input manual)</span>
                                     @endif

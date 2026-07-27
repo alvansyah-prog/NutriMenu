@@ -22,6 +22,7 @@
                     <tr>
                         <th>Nama Template</th>
                         <th>Kalori Acuan</th>
+                        <th>Protein Acuan</th>
                         <th>Kategori</th>
                         <th>Golongan Terisi</th>
                         <th style="width:70px;">Aktif</th>
@@ -33,6 +34,7 @@
                         <tr>
                             <td>{{ $template->nama }}</td>
                             <td>{{ $template->kalori_acuan ? number_format($template->kalori_acuan, 0).' kkal' : '-' }}</td>
+                            <td>{{ $template->protein_acuan ? number_format($template->protein_acuan, 1).' g' : '-' }}</td>
                             <td>
                                 @if ($template->kategori)
                                     <span class="badge badge-gray">{{ $template->kategori }}</span>
@@ -80,6 +82,11 @@
                     <div class="form-group">
                         <label>Kalori Acuan (opsional)</label>
                         <input type="number" step="1" class="form-control" name="kalori_acuan" id="t_kalori_acuan" placeholder="mis. 1500">
+                    </div>
+                    <div class="form-group">
+                        <label>Protein Acuan (opsional)</label>
+                        <input type="number" step="0.1" class="form-control" name="protein_acuan" id="t_protein_acuan" placeholder="mis. 60">
+                        <div class="form-hint">Isi supaya template dengan kalori sama tapi kebutuhan protein berbeda tidak otomatis tertukar.</div>
                     </div>
                     <div class="form-group">
                         <label>Kategori/Diagnosis (opsional)</label>
@@ -135,6 +142,7 @@
                 document.getElementById('templateMethod').value = 'PATCH';
                 document.getElementById('t_nama').value = item.nama ?? '';
                 document.getElementById('t_kalori_acuan').value = item.kalori_acuan ?? '';
+                document.getElementById('t_protein_acuan').value = item.protein_acuan ?? '';
                 document.getElementById('t_kategori').value = item.kategori ?? '';
                 document.getElementById('t_aktif').checked = !!item.aktif;
 

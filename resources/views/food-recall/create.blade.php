@@ -80,13 +80,14 @@
 
     const state = {
         pasien_id: null,
+        perencanaan_id: null,
         tanggal: NM.today,
         kalori_target: '',
         protein_target: '',
         lemak_target: '',
         karbo_target: '',
         catatan: '',
-        items: [{ sumber: 'bahan', bahan_id: null, waktu_makan_id: null, gram_dimakan: '', nama_manual: '', energi_manual: '', protein_manual: '', lemak_manual: '', karbo_manual: '' }],
+        items: [{ sumber: 'bahan', bahan_id: null, tkpi_makanan_id: null, waktu_makan_id: null, gram_dimakan: '', nama_manual: '', energi_manual: '', protein_manual: '', lemak_manual: '', karbo_manual: '' }],
     };
 
     function num(n) { n = parseFloat(n); return isFinite(n) ? n : 0; }
@@ -103,6 +104,27 @@
             html += `<optgroup label="${label}">`;
             groups[label].forEach(b => {
                 html += `<option value="${b.id}" ${b.id === selectedId ? 'selected' : ''}>${b.nama}</option>`;
+            });
+            html += '</optgroup>';
+        });
+        return html;
+    }
+
+    // TKPI dipakai KHUSUS di Food Recall (bukan Perencanaan Makan) — mencatat
+    // asupan nyata pasien, jadi tidak dibatasi kurasi selingan seperti daftar
+    // bahan DKBM. Akan kosong sampai data TKPI diimpor (lihat php artisan tkpi:import).
+    function tkpiOptionsHtml(selectedId) {
+        const groups = {};
+        (NM.tkpiMakanans || []).forEach(t => {
+            const label = t.kategori || 'Lainnya';
+            if (!groups[label]) groups[label] = [];
+            groups[label].push(t);
+        });
+        let html = '<option value="">-- cari bahan TKPI --</option>';
+        Object.keys(groups).forEach(label => {
+            html += `<optgroup label="${label}">`;
+            groups[label].forEach(t => {
+                html += `<option value="${t.id}" ${t.id === selectedId ? 'selected' : ''}>${t.nama}</option>`;
             });
             html += '</optgroup>';
         });
@@ -128,6 +150,21 @@
             };
         }
 
+        if (item.sumber === 'tkpi') {
+            const t = (NM.tkpiMakanans || []).find(x => x.id === item.tkpi_makanan_id);
+            if (!t || !num(item.gram_dimakan)) {
+                return { porsi: null, energi: 0, protein: 0, lemak: 0, karbo: 0 };
+            }
+            const faktor = num(item.gram_dimakan) / 100;
+            return {
+                porsi: null,
+                energi: faktor * num(t.energi_kkal),
+                protein: faktor * num(t.protein_g),
+                lemak: faktor * num(t.lemak_g),
+                karbo: faktor * num(t.karbohidrat_g),
+            };
+        }
+
         const bahan = NM.bahans.find(b => b.id === item.bahan_id);
         if (!bahan || !bahan.gram || !num(item.gram_dimakan)) {
             return { porsi: 0, energi: 0, protein: 0, lemak: 0, karbo: 0 };
@@ -143,7 +180,7 @@
     }
 
     function addItem() {
-        state.items.push({ sumber: 'bahan', bahan_id: null, waktu_makan_id: null, gram_dimakan: '', nama_manual: '', energi_manual: '', protein_manual: '', lemak_manual: '', karbo_manual: '' });
+        state.items.push({ sumber: 'bahan', bahan_id: null, tkpi_makanan_id: null, waktu_makan_id: null, gram_dimakan: '', nama_manual: '', energi_manual: '', protein_manual: '', lemak_manual: '', karbo_manual: '' });
         renderItems();
     }
 
@@ -154,7 +191,7 @@
     }
 
     function onItemChange(index, field, value) {
-        state.items[index][field] = (field === 'bahan_id' || field === 'waktu_makan_id')
+        state.items[index][field] = (field === 'bahan_id' || field === 'waktu_makan_id' || field === 'tkpi_makanan_id')
             ? (value ? parseInt(value, 10) : null)
             : value;
         renderItems();
@@ -172,7 +209,9 @@
             const hasil = hitungItem(item);
             totalE += hasil.energi; totalP += hasil.protein; totalL += hasil.lemak; totalK += hasil.karbo;
 
-            const bahanCell = item.sumber === 'manual' ? `
+            let bahanCell;
+            if (item.sumber === 'manual') {
+                bahanCell = `
                 <div style="display:flex;flex-direction:column;gap:4px;">
                     <input type="text" placeholder="Nama makanan (mis. Onde-onde)" value="${item.nama_manual ?? ''}" oninput="onItemChange(${i}, 'nama_manual', this.value)">
                     <div style="display:flex;gap:4px;">
@@ -182,11 +221,22 @@
                         <input type="number" step="0.1" min="0" placeholder="KH g" value="${item.karbo_manual ?? ''}" oninput="onItemChange(${i}, 'karbo_manual', this.value)">
                     </div>
                     <button type="button" class="btn btn-outline btn-sm" style="align-self:flex-start;" onclick="onItemChange(${i}, 'sumber', 'bahan')">&larr; Pilih dari daftar</button>
-                </div>
-            ` : `
+                </div>`;
+            } else if (item.sumber === 'tkpi') {
+                bahanCell = `
+                <select onchange="onItemChange(${i}, 'tkpi_makanan_id', this.value)">${tkpiOptionsHtml(item.tkpi_makanan_id)}</select>
+                <div style="display:flex;gap:4px;margin-top:4px;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="onItemChange(${i}, 'sumber', 'bahan')">&larr; Daftar Bahan (DKBM)</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="onItemChange(${i}, 'sumber', 'manual')">+ Input manual</button>
+                </div>`;
+            } else {
+                bahanCell = `
                 <select onchange="onItemChange(${i}, 'bahan_id', this.value)">${bahanOptionsHtml(item.bahan_id)}</select>
-                <button type="button" class="btn btn-outline btn-sm" style="margin-top:4px;" onclick="onItemChange(${i}, 'sumber', 'manual')">+ Input manual (tidak ada di daftar)</button>
-            `;
+                <div style="display:flex;gap:4px;margin-top:4px;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="onItemChange(${i}, 'sumber', 'tkpi')">🔎 Cari di TKPI</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="onItemChange(${i}, 'sumber', 'manual')">+ Input manual</button>
+                </div>`;
+            }
 
             return `<tr>
                 <td><select onchange="onItemChange(${i}, 'waktu_makan_id', this.value)">${waktuOptionsHtml(item.waktu_makan_id)}</select></td>
@@ -264,6 +314,7 @@
     });
 
     document.getElementById('f_perencanaan').addEventListener('change', function () {
+        state.perencanaan_id = this.value ? parseInt(this.value, 10) : null;
         const p = NM.perencanaans.find(x => x.id == this.value);
         if (p) {
             document.getElementById('f_kalori_target').value = p.kalori;
@@ -322,6 +373,7 @@
         Object.assign(state, parsed.state);
         document.getElementById('f_pasien').value = state.pasien_id ?? '';
         renderPerencanaanSelect();
+        document.getElementById('f_perencanaan').value = state.perencanaan_id ?? '';
         document.getElementById('f_tanggal').value = state.tanggal ?? NM.today;
         document.getElementById('f_kalori_target').value = state.kalori_target ?? '';
         document.getElementById('f_protein_target').value = state.protein_target ?? '';
@@ -335,27 +387,42 @@
         if (!pasienId) { alert('Pilih pasien terlebih dahulu.'); return; }
 
         const items = state.items
-            .filter(i => i.sumber === 'manual'
-                ? (i.nama_manual && num(i.energi_manual) > 0 && num(i.gram_dimakan) > 0)
-                : (i.bahan_id && num(i.gram_dimakan) > 0))
-            .map(i => i.sumber === 'manual' ? {
-                waktu_makan_id: i.waktu_makan_id,
-                gram_dimakan: num(i.gram_dimakan),
-                nama_manual: i.nama_manual,
-                energi_manual: num(i.energi_manual),
-                protein_manual: num(i.protein_manual),
-                lemak_manual: num(i.lemak_manual),
-                karbo_manual: num(i.karbo_manual),
-            } : {
-                bahan_id: i.bahan_id,
-                waktu_makan_id: i.waktu_makan_id,
-                gram_dimakan: num(i.gram_dimakan),
+            .filter(i => {
+                if (i.sumber === 'manual') return i.nama_manual && num(i.energi_manual) > 0 && num(i.gram_dimakan) > 0;
+                if (i.sumber === 'tkpi') return i.tkpi_makanan_id && num(i.gram_dimakan) > 0;
+                return i.bahan_id && num(i.gram_dimakan) > 0;
+            })
+            .map(i => {
+                if (i.sumber === 'manual') {
+                    return {
+                        waktu_makan_id: i.waktu_makan_id,
+                        gram_dimakan: num(i.gram_dimakan),
+                        nama_manual: i.nama_manual,
+                        energi_manual: num(i.energi_manual),
+                        protein_manual: num(i.protein_manual),
+                        lemak_manual: num(i.lemak_manual),
+                        karbo_manual: num(i.karbo_manual),
+                    };
+                }
+                if (i.sumber === 'tkpi') {
+                    return {
+                        tkpi_makanan_id: i.tkpi_makanan_id,
+                        waktu_makan_id: i.waktu_makan_id,
+                        gram_dimakan: num(i.gram_dimakan),
+                    };
+                }
+                return {
+                    bahan_id: i.bahan_id,
+                    waktu_makan_id: i.waktu_makan_id,
+                    gram_dimakan: num(i.gram_dimakan),
+                };
             });
 
         if (items.length === 0) { alert('Tambahkan minimal 1 bahan/makanan yang dimakan.'); return; }
 
         const payload = {
             pasien_id: parseInt(pasienId, 10),
+            perencanaan_id: state.perencanaan_id || null,
             tanggal: document.getElementById('f_tanggal').value,
             kalori_target: document.getElementById('f_kalori_target').value || null,
             protein_target: document.getElementById('f_protein_target').value || null,

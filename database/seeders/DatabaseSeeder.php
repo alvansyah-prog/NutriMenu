@@ -37,6 +37,8 @@ class DatabaseSeeder extends Seeder
             ModifikasiDietSeeder::class,
             FaktorStresSeeder::class,
             BahanMakananDbmpSeeder::class,
+            BmiKategoriSeeder::class,
+            TemplatePorsiSeeder::class,
         ]);
     }
 
@@ -89,13 +91,17 @@ class DatabaseSeeder extends Seeder
 
     protected function seedWaktuMakan(): array
     {
-        // 5 slot sesuai worksheet terbaru dokter (tanpa Selingan Malam), total 100%.
+        // 7 slot — slot dasar dari worksheet awal dokter (kolom 'pagi' sudah
+        // diganti nama jadi "Makan Pagi" di praktik sehari-hari), ditambah
+        // "Sarapan" dan "Selingan Malam" yang belakangan dipakai lagi.
         $rows = [
-            'pagi' => ['nama' => 'Sarapan', 'jam' => '07.00 - 08.00', 'tipe' => 'utama', 'persen_default' => 20],
+            'pagi' => ['nama' => 'Makan Pagi', 'jam' => '07.00 - 08.00', 'tipe' => 'utama', 'persen_default' => 20],
             'sel_pagi' => ['nama' => 'Selingan Pagi', 'jam' => '09.00 - 10.00', 'tipe' => 'selingan', 'persen_default' => 15],
             'siang' => ['nama' => 'Makan Siang', 'jam' => '12.00 - 13.00', 'tipe' => 'utama', 'persen_default' => 25],
             'sel_sore' => ['nama' => 'Selingan Sore', 'jam' => '15.00 - 16.00', 'tipe' => 'selingan', 'persen_default' => 15],
             'malam' => ['nama' => 'Makan Malam', 'jam' => '18.00 - 19.00', 'tipe' => 'utama', 'persen_default' => 25],
+            'sarapan' => ['nama' => 'Sarapan', 'jam' => '07.00 - 08.00', 'tipe' => 'utama', 'persen_default' => 20],
+            'sel_malam' => ['nama' => 'Selingan Malam', 'jam' => '21.00', 'tipe' => 'selingan', 'persen_default' => 10],
         ];
 
         $models = [];

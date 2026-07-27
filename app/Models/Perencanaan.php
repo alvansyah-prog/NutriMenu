@@ -15,6 +15,8 @@ class Perencanaan extends Model
         'protein' => 'float',
         'lemak' => 'float',
         'karbo' => 'float',
+        'bb_acuan_manual' => 'float',
+        'energi_manual_kkal_per_kgbb' => 'float',
         'slots' => 'array',
         'porsi' => 'array',
         'bahan_pilihan' => 'array',

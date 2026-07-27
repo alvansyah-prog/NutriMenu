@@ -9,8 +9,6 @@ class ModifikasiDietSeeder extends Seeder
 {
     public function run(): void
     {
-        ModifikasiDiet::query()->delete();
-
         $rows = [
             // nama, makanan_pokok, protein_hewani, protein_nabati, sayuran, buah, lemak, keterangan
             ['Diet Diabetes (IG rendah)',
@@ -167,9 +165,11 @@ class ModifikasiDietSeeder extends Seeder
                 'Digunakan pada IBS, dievaluasi bertahap'],
         ];
 
+        // updateOrCreate (bukan delete()+create()) — supaya ID baris yang
+        // sudah dipakai lewat relasi pasien_modifikasi_diet TIDAK berubah
+        // tiap kali seeder ini dijalankan ulang.
         foreach ($rows as $i => $r) {
-            ModifikasiDiet::create([
-                'nama' => $r[0],
+            ModifikasiDiet::query()->updateOrCreate(['nama' => $r[0]], [
                 'makanan_pokok' => $r[1],
                 'protein_hewani' => $r[2],
                 'protein_nabati' => $r[3],

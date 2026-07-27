@@ -278,7 +278,7 @@
                                             ->implode(' / ');
                                     @endphp
                                     <div class="kategori-row">
-                                        <span class="chip">{{ $golongan->label_output }}</span>
+                                        <span class="chip">{{ $golongan->label_output }}{{ $golongan->sub ? ' — '.$golongan->sub : '' }}</span>
                                         <span class="kategori-isi{{ $bahanTeks === '' ? ' kategori-kosong' : '' }}">{{ $bahanTeks !== '' ? $bahanTeks : 'Belum ada bahan makanan yang dipilih' }}</span>
                                     </div>
                                 @endforeach

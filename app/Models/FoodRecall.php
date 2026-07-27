@@ -23,6 +23,11 @@ class FoodRecall extends Model
         return $this->belongsTo(Pasien::class);
     }
 
+    public function perencanaan(): BelongsTo
+    {
+        return $this->belongsTo(Perencanaan::class);
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(FoodRecallItem::class);
@@ -38,7 +43,7 @@ class FoodRecall extends Model
      */
     public function hitungAktual(): array
     {
-        $items = $this->items()->with(['bahan.golongan', 'waktuMakan'])->orderBy('urutan')->get();
+        $items = $this->items()->with(['bahan.golongan', 'tkpiMakanan', 'waktuMakan'])->orderBy('urutan')->get();
 
         $totalEnergi = 0.0;
         $totalProtein = 0.0;
@@ -48,6 +53,29 @@ class FoodRecall extends Model
         $rincian = [];
 
         foreach ($items as $item) {
+            if ($item->tkpi_makanan_id !== null && $item->tkpiMakanan) {
+                $gizi = $item->tkpiMakanan->untukGram($item->gram_dimakan);
+
+                $totalEnergi += $gizi['energi'];
+                $totalProtein += $gizi['protein'];
+                $totalLemak += $gizi['lemak'];
+                $totalKarbo += $gizi['karbo'];
+
+                $rincian[] = [
+                    'item' => $item,
+                    'bahan' => null,
+                    'golongan' => null,
+                    'nama_tampil' => $item->tkpiMakanan->nama,
+                    'porsi' => null,
+                    'energi' => $gizi['energi'],
+                    'protein' => $gizi['protein'],
+                    'lemak' => $gizi['lemak'],
+                    'karbo' => $gizi['karbo'],
+                ];
+
+                continue;
+            }
+
             if ($item->bahan_id === null) {
                 $energi = (float) ($item->energi_manual ?? 0);
                 $protein = (float) ($item->protein_manual ?? 0);
@@ -119,19 +147,56 @@ class FoodRecall extends Model
             $persenKarbo = 100 - $persenProtein - $persenLemak;
         }
 
+        $totalBulat = [
+            'energi' => round($totalEnergi, 1),
+            'protein' => round($totalProtein, 1),
+            'lemak' => round($totalLemak, 1),
+            'karbo' => round($totalKarbo, 1),
+        ];
+
         return [
-            'total' => [
-                'energi' => round($totalEnergi, 1),
-                'protein' => round($totalProtein, 1),
-                'lemak' => round($totalLemak, 1),
-                'karbo' => round($totalKarbo, 1),
-            ],
+            'total' => $totalBulat,
             'persen_makro' => [
                 'protein' => $persenProtein,
                 'lemak' => $persenLemak,
                 'karbo' => $persenKarbo,
             ],
             'rincian' => $rincian,
+            'verdict' => $this->verdictGizi($totalBulat),
+        ];
+    }
+
+    /**
+     * Bandingkan asupan aktual terhadap target (dari Perencanaan pasien) dan
+     * simpulkan Kurang/Sesuai/Berlebih per komponen gizi — <90% target =
+     * Kurang, 90-110% = Sesuai, >110% = Berlebih. Null kalau targetnya
+     * sendiri belum diisi (tidak ada acuan untuk dibandingkan).
+     */
+    public function verdictGizi(array $aktualTotal): array
+    {
+        $bandingkan = function (?float $target, float $aktual): ?string {
+            if (!$target) {
+                return null;
+            }
+
+            $persen = $aktual / $target * 100;
+
+            if ($persen < 90) {
+                return 'Kurang';
+            }
+
+            if ($persen > 110) {
+                return 'Berlebih';
+            }
+
+            return 'Sesuai';
+        };
+
+        return [
+            'energi' => $bandingkan($this->kalori_target, $aktualTotal['energi']),
+            'protein' => $bandingkan($this->protein_target, $aktualTotal['protein']),
+            'lemak' => $bandingkan($this->lemak_target, $aktualTotal['lemak']),
+            'karbo' => $bandingkan($this->karbo_target, $aktualTotal['karbo']),
         ];
     }
 }

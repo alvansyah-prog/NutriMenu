@@ -56,20 +56,16 @@ class Pasien extends Model
         return BmiKategori::kategoriUntuk($bmi);
     }
 
+    // BBI Broca — pria (TB-100) x 0,9; wanita (TB-100) x 0,85.
     public function getBbIdealAttribute(): ?float
     {
         if (!$this->tb) {
             return null;
         }
 
-        $batas = $this->jenis_kelamin === 'P' ? 150 : 160;
-        $dasar = $this->tb - 100;
+        $faktor = $this->jenis_kelamin === 'L' ? 0.9 : 0.85;
 
-        if ($this->tb >= $batas) {
-            $dasar -= 0.1 * $dasar;
-        }
-
-        return round($dasar, 1);
+        return round(($this->tb - 100) * $faktor, 1);
     }
 
     public function getBbAdjustedAttribute(): ?float

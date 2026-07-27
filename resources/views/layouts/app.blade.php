@@ -257,6 +257,7 @@
                     <div class="nav-sub">
                         <a href="{{ route('master.index', 'golongan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'golongan' ? 'active' : '' }}">🔄 <span class="nav-text">Golongan Penukar</span></a>
                         <a href="{{ route('master.index', 'bahan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'bahan' ? 'active' : '' }}">🍚 <span class="nav-text">Bahan Makanan</span></a>
+                        <a href="{{ route('master.index', 'tkpi') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'tkpi' ? 'active' : '' }}">🥫 <span class="nav-text">TKPI (Data Gizi Lengkap)</span></a>
                         <a href="{{ route('master.index', 'waktu-makan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'waktu-makan' ? 'active' : '' }}">⏰ <span class="nav-text">Waktu Makan</span></a>
                         <a href="{{ route('master.index', 'standar-kalori') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'standar-kalori' ? 'active' : '' }}">📐 <span class="nav-text">Standar Kalori</span></a>
                         <a href="{{ route('master.index', 'edukasi') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'edukasi' ? 'active' : '' }}">📚 <span class="nav-text">Edukasi</span></a>

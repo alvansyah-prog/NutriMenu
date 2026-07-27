@@ -28,6 +28,11 @@ class FoodRecallItem extends Model
         return $this->belongsTo(Bahan::class);
     }
 
+    public function tkpiMakanan(): BelongsTo
+    {
+        return $this->belongsTo(TkpiMakanan::class);
+    }
+
     public function waktuMakan(): BelongsTo
     {
         return $this->belongsTo(WaktuMakan::class);

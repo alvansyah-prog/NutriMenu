@@ -66,6 +66,12 @@
         templateSelectedId: null,
         templateSource: null, // 'auto' | 'manual'
         templateAppliedForKalori: null,
+        bbBasis: NM.prefill?.bb_acuan_sumber === 'manual' ? 'manual' : null, // 'aktual'|'ideal'|'adjusted'|'manual'
+        bbAcuanManual: NM.prefill?.bb_acuan_manual ?? '',
+        energiSumber: NM.prefill?.energi_sumber ?? 'otomatis', // 'otomatis' | 'manual'
+        energiManualKkalPerKgbb: NM.prefill?.energi_manual_kkal_per_kgbb ?? '',
+        proteinSumber: NM.prefill?.protein_sumber ?? 'otomatis', // 'otomatis' | 'manual'
+        macroPriority: NM.prefill?.macro_priority ?? 'lemak', // 'lemak' | 'karbo'
     };
 
     // Slot dengan persen 0% tidak boleh punya porsi tersisa (mis. dari rencana lama
@@ -128,12 +134,34 @@
     function updateLemakKarboPreview() {
         const kalori = num(document.getElementById('f_kalori').value);
         const protein = num(document.getElementById('f_protein').value);
-        const persen = num(document.getElementById('f_lemak_persen').value);
-        const lemakGram = kalori * persen / 100 / 9;
-        const karboGram = (kalori - protein * 4 - lemakGram * 9) / 4;
 
-        document.getElementById('f_lemak_gram_hint').textContent = kalori ? `≈ ${fmt1(lemakGram)} g lemak` : '';
-        document.getElementById('f_karbo_display').value = kalori ? `${fmt1(karboGram)} g` : '';
+        if (state.macroPriority === 'karbo') {
+            const karboPersenEl = document.getElementById('f_karbo_persen');
+            if (!karboPersenEl) return;
+            const persen = num(karboPersenEl.value);
+            const karboGram = kalori * persen / 100 / 4;
+            const lemakGram = (kalori - protein * 4 - karboGram * 4) / 9;
+            const hint = document.getElementById('f_karbo_gram_hint');
+            if (hint) hint.textContent = kalori ? `≈ ${fmt1(karboGram)} g karbohidrat` : '';
+            const display = document.getElementById('f_lemak_display');
+            if (display) display.value = kalori ? `${fmt1(lemakGram)} g` : '';
+        } else {
+            const persenEl = document.getElementById('f_lemak_persen');
+            if (!persenEl) return;
+            const persen = num(persenEl.value);
+            const lemakGram = kalori * persen / 100 / 9;
+            const karboGram = (kalori - protein * 4 - lemakGram * 9) / 4;
+            const hint = document.getElementById('f_lemak_gram_hint');
+            if (hint) hint.textContent = kalori ? `≈ ${fmt1(lemakGram)} g lemak` : '';
+            const display = document.getElementById('f_karbo_display');
+            if (display) display.value = kalori ? `${fmt1(karboGram)} g` : '';
+        }
+    }
+
+    function onMacroPriorityChange(value) {
+        saveStep1();
+        state.macroPriority = value;
+        renderStep1();
     }
 
     function renderStep1() {
@@ -142,6 +170,36 @@
         const faktorStresOptions = `<option value="">-- pilih faktor stres/aktivitas --</option>` +
             (NM.faktorStres || []).map(f => `<option value="${f.id}">${f.nama} (${fmt2(f.nilai)})</option>`).join('');
         const lemakPersenAwal = state.lemak ? fmt1(lemakGramKePersen(state.lemak, state.kalori)) : '';
+        const karboPersenAwal = (state.macroPriority === 'karbo' && state.karbo && num(state.kalori)) ? fmt1(num(state.karbo) * 4 / num(state.kalori) * 100) : '';
+
+        const macroToggle = `
+            <div class="form-group" style="max-width:380px;">
+                <label style="font-size:12.5px;">Acuan Lemak / Karbohidrat</label>
+                <select class="form-control" id="f_macro_priority" onchange="onMacroPriorityChange(this.value)">
+                    <option value="lemak" ${state.macroPriority !== 'karbo' ? 'selected' : ''}>Lemak (%) langsung — Karbohidrat = sisa energi</option>
+                    <option value="karbo" ${state.macroPriority === 'karbo' ? 'selected' : ''}>Karbohidrat (%) langsung — Lemak = sisa energi (mis. diet rendah karbo)</option>
+                </select>
+            </div>`;
+
+        const macroFieldsRow = state.macroPriority === 'karbo' ? `
+                <div class="form-group">
+                    <label>Karbohidrat (% energi)</label>
+                    <input type="number" step="0.1" class="form-control" id="f_karbo_persen" value="${karboPersenAwal}" oninput="updateLemakKarboPreview()">
+                    <div class="form-hint" id="f_karbo_gram_hint"></div>
+                </div>
+                <div class="form-group">
+                    <label>Lemak (otomatis, sisa energi)</label>
+                    <input type="text" class="form-control" id="f_lemak_display" readonly>
+                </div>` : `
+                <div class="form-group">
+                    <label>Lemak (% energi)</label>
+                    <input type="number" step="0.1" class="form-control" id="f_lemak_persen" value="${lemakPersenAwal}" oninput="updateLemakKarboPreview()">
+                    <div class="form-hint" id="f_lemak_gram_hint">Umumnya 20-30% energi — bisa lebih rendah (&lt;20%) untuk kondisi yang perlu rendah lemak.</div>
+                </div>
+                <div class="form-group">
+                    <label>Karbohidrat (otomatis, sisa energi)</label>
+                    <input type="text" class="form-control" id="f_karbo_display" readonly>
+                </div>`;
 
         document.getElementById('step1').innerHTML = `
             <div class="form-group">
@@ -149,7 +207,9 @@
                 <select class="form-control" id="f_pasien">${`<option value="">-- pilih pasien --</option>` + pasienOptions}</select>
             </div>
             <div id="pasienInfo"></div>
+            <div id="bbAcuanInfo"></div>
             <div id="diagnosisGiziInfo"></div>
+            <div id="energiManualInfo"></div>
             <div id="modifikasiDietInfo"></div>
 
             <div class="form-row" style="align-items:flex-end;">
@@ -165,24 +225,17 @@
                 </div>
             </div>
 
+            ${macroToggle}
             <div class="form-row">
                 <div class="form-group">
                     <label>Kalori (kkal)</label>
-                    <input type="number" step="1" class="form-control" id="f_kalori" value="${state.kalori}" oninput="updateLemakKarboPreview()">
+                    <input type="number" step="1" class="form-control" id="f_kalori" value="${state.kalori}" oninput="state.energiSumber='manual'; updateLemakKarboPreview();">
                 </div>
                 <div class="form-group">
                     <label>Protein (g)</label>
-                    <input type="number" step="0.1" class="form-control" id="f_protein" value="${state.protein}" oninput="updateLemakKarboPreview()">
+                    <input type="number" step="0.1" class="form-control" id="f_protein" value="${state.protein}" oninput="state.proteinSumber='manual'; updateLemakKarboPreview();">
                 </div>
-                <div class="form-group">
-                    <label>Lemak (% energi)</label>
-                    <input type="number" step="0.1" class="form-control" id="f_lemak_persen" value="${lemakPersenAwal}" oninput="updateLemakKarboPreview()">
-                    <div class="form-hint" id="f_lemak_gram_hint">Umumnya 20-30% energi — bisa lebih rendah (&lt;20%) untuk kondisi yang perlu rendah lemak.</div>
-                </div>
-                <div class="form-group">
-                    <label>Karbohidrat (otomatis, sisa energi)</label>
-                    <input type="text" class="form-control" id="f_karbo_display" readonly>
-                </div>
+                ${macroFieldsRow}
             </div>
 
             <div class="form-row">
@@ -212,7 +265,10 @@
 
             document.getElementById('f_kalori').value = s.kalori;
             document.getElementById('f_protein').value = s.protein;
-            document.getElementById('f_lemak_persen').value = fmt1(lemakGramKePersen(s.lemak, s.kalori));
+            const lemakPersenEl = document.getElementById('f_lemak_persen');
+            if (lemakPersenEl) lemakPersenEl.value = fmt1(lemakGramKePersen(s.lemak, s.kalori));
+            state.energiSumber = 'otomatis';
+            state.proteinSumber = 'otomatis';
             updateLemakKarboPreview();
         });
         document.getElementById('f_faktor_stres').addEventListener('change', function () {
@@ -220,14 +276,92 @@
             const p = getPasienTerpilih();
             if (f && p && p.energi_basal) {
                 document.getElementById('f_kalori').value = Math.round(p.energi_basal * f.nilai);
+                state.energiSumber = 'otomatis';
                 updateLemakKarboPreview();
             }
         });
 
         renderPasienInfo();
         renderDiagnosisGiziInfo();
+        renderBbAcuanBox();
+        renderEnergiManualBox();
         renderModifikasiDietInfo();
         updateLemakKarboPreview();
+    }
+
+    // Kotak Berat Badan Acuan — dipakai bareng oleh saran Kategori Diagnosis
+    // Gizi (di renderDiagnosisGiziInfo) dan Energi Manual kkal/kgBB di bawah.
+    // Ditampilkan untuk SEMUA pasien terpilih, bukan cuma yang punya rujukan
+    // diagnosis, karena Energi Manual perlu BB acuan berapa pun diagnosisnya.
+    function renderBbAcuanBox() {
+        const box = document.getElementById('bbAcuanInfo');
+        if (!box) return;
+        const p = getPasienTerpilih();
+        if (!p) { box.innerHTML = ''; return; }
+
+        const basisTerpilih = state.bbBasis || 'aktual';
+
+        box.innerHTML = `<div class="form-group" style="margin-top:10px;max-width:340px;">
+            <label style="font-size:12.5px;">Berat Badan Acuan (untuk kkal/kgBB &amp; g/kgBB)</label>
+            <select class="form-control" id="f_bb_basis" onchange="onBbBasisChange(this.value)">
+                <option value="aktual" ${basisTerpilih === 'aktual' ? 'selected' : ''}>BB Aktual${p.bb ? ' (' + fmt1(p.bb) + ' kg)' : ''}</option>
+                <option value="ideal" ${basisTerpilih === 'ideal' ? 'selected' : ''}>BB Ideal (Broca)${p.bb_ideal ? ' (' + fmt1(p.bb_ideal) + ' kg)' : ''}</option>
+                <option value="adjusted" ${basisTerpilih === 'adjusted' ? 'selected' : ''}>BB Adjusted${p.bb_adjusted ? ' (' + fmt1(p.bb_adjusted) + ' kg)' : ''}</option>
+                <option value="manual" ${basisTerpilih === 'manual' ? 'selected' : ''}>Input manual (pertimbangan klinis)</option>
+            </select>
+            ${basisTerpilih === 'manual' ? `<input type="number" step="0.1" class="form-control" id="f_bb_manual" style="margin-top:6px;" placeholder="BB acuan manual (kg)" value="${state.bbAcuanManual}" oninput="onBbManualInput(this.value)">` : ''}
+            <div class="form-hint">Defaultnya BB Aktual — bisa diganti ke Ideal/Adjusted/manual sesuai kondisi klinis pasien saat ini.</div>
+        </div>`;
+    }
+
+    function onBbBasisChange(value) {
+        state.bbBasis = value;
+        renderBbAcuanBox();
+        renderDiagnosisGiziInfo(true);
+        renderEnergiManualBox();
+    }
+
+    function onBbManualInput(value) {
+        state.bbAcuanManual = value;
+        renderDiagnosisGiziInfo();
+        renderEnergiManualBox();
+    }
+
+    // Energi Manual: kkal/kgBB (preset 25/30/35 atau custom) x BB Acuan —
+    // alternatif dari Standar Kalori / Energi Basal x Faktor Stres / rujukan
+    // Kategori Diagnosis Gizi di atas. Sistem tetap menyimpan angka & sumbernya
+    // (state.energiSumber, state.energiManualKkalPerKgbb), bukan cuma hasil akhir.
+    function renderEnergiManualBox() {
+        const box = document.getElementById('energiManualInfo');
+        if (!box) return;
+        const p = getPasienTerpilih();
+        if (!p) { box.innerHTML = ''; return; }
+
+        const basisTerpilih = state.bbBasis || 'aktual';
+        const bbTerpilih = bbUntukBasis(p, basisTerpilih);
+        const preset = [25, 30, 35];
+
+        box.innerHTML = `<div class="form-group" style="margin-top:10px;max-width:460px;">
+            <label style="font-size:12.5px;">Atau Energi Manual (kkal/kgBB &times; ${labelBasisBb(basisTerpilih)}${bbTerpilih ? ' ' + fmt1(bbTerpilih) + ' kg' : ' — isi BB acuan dulu'})</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                ${preset.map(v => `<button type="button" class="btn btn-outline btn-sm" onclick="terapkanEnergiManual(${v})">${v} kkal/kgBB</button>`).join('')}
+                <input type="number" step="0.1" style="width:110px;" class="form-control" id="f_energi_manual_custom" placeholder="custom" value="${state.energiManualKkalPerKgbb}">
+                <button type="button" class="btn btn-outline btn-sm" onclick="terapkanEnergiManual(num(document.getElementById('f_energi_manual_custom').value))">Terapkan</button>
+            </div>
+            ${state.energiSumber === 'manual' ? `<div class="form-hint txt-green">Energi memakai metode manual: ${fmt1(state.energiManualKkalPerKgbb)} kkal/kgBB.</div>` : ''}
+        </div>`;
+    }
+
+    function terapkanEnergiManual(kkalPerKgbb) {
+        const p = getPasienTerpilih();
+        const bbTerpilih = bbUntukBasis(p, state.bbBasis || 'aktual');
+        if (!kkalPerKgbb || !bbTerpilih) { alert('Pilih pasien (dengan BB acuan terisi) dan isi angka kkal/kgBB terlebih dahulu.'); return; }
+
+        state.energiSumber = 'manual';
+        state.energiManualKkalPerKgbb = kkalPerKgbb;
+        document.getElementById('f_kalori').value = Math.round(kkalPerKgbb * bbTerpilih);
+        updateLemakKarboPreview();
+        renderEnergiManualBox();
     }
 
     function getPasienTerpilih() {
@@ -238,8 +372,11 @@
     function fmt2(n) { n = parseFloat(n); return isFinite(n) ? n.toFixed(2) : '0.00'; }
 
     function onPasienChange() {
+        state.bbBasis = null; // reset ke default (ikut kategori/BB Aktual) saat ganti pasien
         renderPasienInfo();
         renderDiagnosisGiziInfo();
+        renderBbAcuanBox();
+        renderEnergiManualBox();
         renderModifikasiDietInfo();
     }
 
@@ -268,8 +405,9 @@
         </div>`;
     }
 
-    // Berat badan acuan sesuai basis yang ditentukan per Kategori Diagnosis Gizi.
+    // Berat badan acuan sesuai basis yang dipilih (lihat renderBbAcuanBox).
     function bbUntukBasis(p, basis) {
+        if (basis === 'manual') return num(state.bbAcuanManual) || null;
         if (basis === 'ideal') return p.bb_ideal;
         if (basis === 'adjusted') return p.bb_adjusted;
         return p.bb;
@@ -305,20 +443,9 @@
 
         if (!p || daftar.length === 0) { box.innerHTML = ''; return; }
 
-        const basisSebelumnya = document.getElementById('f_bb_basis')?.value;
-        const basisTerpilih = basisSebelumnya || (daftar.length === 1 ? daftar[0].basis_bb : 'aktual');
+        if (!state.bbBasis) state.bbBasis = daftar.length === 1 ? daftar[0].basis_bb : 'aktual';
+        const basisTerpilih = state.bbBasis;
         const bbTerpilih = bbUntukBasis(p, basisTerpilih);
-
-        const selectorBasis = `
-            <div class="form-group" style="margin-top:10px;max-width:280px;">
-                <label style="font-size:12.5px;">Basis Berat Badan untuk Kalori &amp; Protein</label>
-                <select class="form-control" id="f_bb_basis" onchange="renderDiagnosisGiziInfo(true)">
-                    <option value="aktual" ${basisTerpilih === 'aktual' ? 'selected' : ''}>BB Aktual${p.bb ? ' (' + fmt1(p.bb) + ' kg)' : ''}</option>
-                    <option value="ideal" ${basisTerpilih === 'ideal' ? 'selected' : ''}>BB Ideal${p.bb_ideal ? ' (' + fmt1(p.bb_ideal) + ' kg)' : ''}</option>
-                    <option value="adjusted" ${basisTerpilih === 'adjusted' ? 'selected' : ''}>BB Adjusted${p.bb_adjusted ? ' (' + fmt1(p.bb_adjusted) + ' kg)' : ''}</option>
-                </select>
-                <div class="form-hint">Defaultnya ikut kategori, tapi bisa diganti sendiri sesuai kondisi klinis pasien saat ini.</div>
-            </div>`;
 
         const rentang = (min, max, satuan) => {
             if (min === null || min === undefined) return null;
@@ -363,25 +490,26 @@
 
             if (energiSaran !== null && (paksaUpdateProtein || !document.getElementById('f_kalori').value)) {
                 document.getElementById('f_kalori').value = Math.round(energiSaran);
+                state.energiSumber = 'otomatis';
             }
             if (proteinSaran !== null && (paksaUpdateProtein || !document.getElementById('f_protein').value)) {
                 document.getElementById('f_protein').value = fmt1(proteinSaran);
+                state.proteinSumber = 'otomatis';
             }
-            if (lemakSaran !== null && !document.getElementById('f_lemak_persen').value) {
-                document.getElementById('f_lemak_persen').value = fmt1(lemakSaran);
+            const lemakPersenEl = document.getElementById('f_lemak_persen');
+            if (lemakSaran !== null && lemakPersenEl && !lemakPersenEl.value) {
+                lemakPersenEl.value = fmt1(lemakSaran);
             }
             updateLemakKarboPreview();
 
             box.innerHTML = `<div class="info-box">
                 <b>Rujukan Diagnosis Gizi (1 diagnosis — Kalori, Protein &amp; Lemak disarankan otomatis, tetap bisa diedit):</b>
-                ${selectorBasis}
                 ${baris}
             </div>`;
         } else {
             box.innerHTML = `<div class="info-box" style="background:#fdecea;">
                 <b>⚠️ Pasien punya ${daftar.length} diagnosis sekaligus — TIDAK ada saran otomatis mengisi field.</b>
-                Pilih basis berat badan di bawah untuk bantu lihat perkiraan tiap diagnosis, lalu tentukan sendiri angka final Kalori, Protein &amp; Lemak:
-                ${selectorBasis}
+                Pilih Berat Badan Acuan di atas untuk bantu lihat perkiraan tiap diagnosis, lalu tentukan sendiri angka final Kalori, Protein &amp; Lemak:
                 ${baris}
             </div>`;
         }
@@ -422,14 +550,25 @@
         state.kalori = document.getElementById('f_kalori').value;
         state.protein = document.getElementById('f_protein').value;
 
-        const kalori = num(state.kalori), protein = num(state.protein), persen = num(document.getElementById('f_lemak_persen').value);
-        const lemakGram = kalori * persen / 100 / 9;
-        const karboGram = (kalori - protein * 4 - lemakGram * 9) / 4;
-        state.lemak = kalori ? lemakGram.toFixed(1) : '';
-        state.karbo = kalori ? karboGram.toFixed(1) : '';
+        const kalori = num(state.kalori), protein = num(state.protein);
+
+        if (state.macroPriority === 'karbo' && document.getElementById('f_karbo_persen')) {
+            const persen = num(document.getElementById('f_karbo_persen').value);
+            const karboGram = kalori * persen / 100 / 4;
+            const lemakGram = (kalori - protein * 4 - karboGram * 4) / 9;
+            state.karbo = kalori ? karboGram.toFixed(1) : '';
+            state.lemak = kalori ? lemakGram.toFixed(1) : '';
+        } else if (document.getElementById('f_lemak_persen')) {
+            const persen = num(document.getElementById('f_lemak_persen').value);
+            const lemakGram = kalori * persen / 100 / 9;
+            const karboGram = (kalori - protein * 4 - lemakGram * 9) / 4;
+            state.lemak = kalori ? lemakGram.toFixed(1) : '';
+            state.karbo = kalori ? karboGram.toFixed(1) : '';
+        }
 
         state.cairan = document.getElementById('f_cairan').value;
         state.tanggal = document.getElementById('f_tanggal').value;
+        state.bbAcuanManual = state.bbBasis === 'manual' ? (num(state.bbAcuanManual) || null) : null;
     }
 
     /* ---------- STEP 2 ---------- */
@@ -625,14 +764,21 @@
     // dipasang lewat pilihan manual di dropdown, supaya tidak salah terpasang
     // otomatis ke pasien dengan diagnosis berbeda. Hanya template "Umum" (kategori
     // kosong) yang boleh dipasang otomatis.
-    function findNearestTemplate(kalori) {
+    // Skor gabungan kalori + protein (selisih relatif, bukan absolut, supaya
+    // skala kkal (ratusan) & gram protein (puluhan) sebanding) — 2 pasien
+    // kalori sama tapi target protein beda bisa jatuh ke template berbeda
+    // kalau tersedia template dengan protein_acuan bervariasi.
+    function findNearestTemplate(kalori, protein) {
         const list = (NM.templatePorsis || []).filter(t => t.aktif !== false && t.kalori_acuan && !t.kategori);
         if (!list.length || !kalori) return null;
 
-        let best = null, bestDiff = Infinity;
+        let best = null, bestScore = Infinity;
         list.forEach(t => {
-            const diff = Math.abs(t.kalori_acuan - kalori);
-            if (diff < bestDiff) { bestDiff = diff; best = t; }
+            let score = Math.abs(t.kalori_acuan - kalori) / kalori;
+            if (protein && t.protein_acuan) {
+                score += Math.abs(t.protein_acuan - protein) / protein;
+            }
+            if (score < bestScore) { bestScore = score; best = t; }
         });
         return best;
     }
@@ -644,7 +790,7 @@
     //   cari ulang yang terdekat; kalau ternyata beda dari yang aktif, ganti.
     //   Kalau masih sama, cukup catat kalori terbarunya (porsi/koreksi manual
     //   yang sudah ada tetap dipertahankan).
-    function autoTerapkanTemplateJikaPerlu(kalori) {
+    function autoTerapkanTemplateJikaPerlu(kalori, protein) {
         if (state.templateSource === 'manual') return;
 
         const belumPernahAdaTemplate = !state.templateSelectedId;
@@ -654,7 +800,7 @@
         const kaloriBerubah = state.templateSource === 'auto' && state.templateAppliedForKalori !== kalori;
         if (!belumPernahAdaTemplate && !kaloriBerubah) return;
 
-        const nearest = findNearestTemplate(kalori);
+        const nearest = findNearestTemplate(kalori, protein);
         if (!nearest) return;
 
         if (kaloriBerubah && nearest.id === state.templateSelectedId) {
@@ -681,7 +827,7 @@
     function renderStep3() {
         const cols = state.slots;
         const kalori = num(state.kalori);
-        autoTerapkanTemplateJikaPerlu(kalori);
+        autoTerapkanTemplateJikaPerlu(kalori, num(state.protein));
 
         const templateAktif = (NM.templatePorsis || []).find(t => t.id == state.templateSelectedId);
         let templateNotice = '';
@@ -869,6 +1015,12 @@
             protein: num(state.protein),
             lemak: num(state.lemak),
             karbo: num(state.karbo),
+            bb_acuan_manual: state.bbBasis === 'manual' ? (num(state.bbAcuanManual) || null) : null,
+            bb_acuan_sumber: state.bbBasis === 'manual' ? 'manual' : 'otomatis',
+            energi_manual_kkal_per_kgbb: state.energiSumber === 'manual' ? (num(state.energiManualKkalPerKgbb) || null) : null,
+            energi_sumber: state.energiSumber,
+            protein_sumber: state.proteinSumber,
+            macro_priority: state.macroPriority,
             cairan: state.cairan,
             slots: state.slots,
             porsi: state.porsi,

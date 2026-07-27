@@ -9,8 +9,6 @@ class KategoriDiagnosisGiziSeeder extends Seeder
 {
     public function run(): void
     {
-        KategoriDiagnosisGizi::query()->delete();
-
         $rows = [
             // kelompok, nama, basis_bb, energi_min, energi_max, protein_min, protein_max, lemak_min, lemak_max, karbo_min, karbo_max, serat_min, serat_max, cairan_min, cairan_max, diet_dasar, catatan
             ['A. Endokrin & Metabolik', 'Dewasa sehat', 'aktual', 25, 30, 0.8, 1.0, 25, 30, 60, 65, 25, 30, null, null, null, null],
@@ -64,10 +62,15 @@ class KategoriDiagnosisGiziSeeder extends Seeder
             ['I. Obstetri', 'Laktasi', 'aktual', null, null, 1.3, null, 25, 30, 50, 55, null, null, null, null, 'Laktasi', 'Energi: tambahan sesuai tahap laktasi.'],
         ];
 
+        // updateOrCreate (bukan delete()+create()) — supaya ID baris yang
+        // sudah dipakai lewat relasi pasien_kategori_diagnosis_gizi TIDAK
+        // berubah tiap kali seeder ini dijalankan ulang (mis. lewat migrate
+        // di instalasi yang sudah punya data pasien).
         foreach ($rows as $i => $r) {
-            KategoriDiagnosisGizi::create([
+            KategoriDiagnosisGizi::query()->updateOrCreate([
                 'kelompok' => $r[0],
                 'nama' => $r[1],
+            ], [
                 'basis_bb' => $r[2],
                 'energi_kkal_per_kgbb_min' => $r[3],
                 'energi_kkal_per_kgbb_max' => $r[4],

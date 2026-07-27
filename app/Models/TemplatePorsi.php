@@ -10,6 +10,7 @@ class TemplatePorsi extends Model
 
     protected $casts = [
         'kalori_acuan' => 'integer',
+        'protein_acuan' => 'float',
         'porsi_per_golongan' => 'array',
         'urutan' => 'integer',
         'aktif' => 'boolean',

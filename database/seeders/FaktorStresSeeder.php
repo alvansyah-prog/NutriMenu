@@ -9,8 +9,6 @@ class FaktorStresSeeder extends Seeder
 {
     public function run(): void
     {
-        FaktorStres::query()->delete();
-
         $rows = [
             // Faktor Cedera/Operasi (Injury factor) — nilai median
             ['Operasi Ringan (Minor surgery)', 1.2],
@@ -50,9 +48,10 @@ class FaktorStresSeeder extends Seeder
             ['Olahraga Sangat Berat, 2x/hari (x BEE)', 1.9],
         ];
 
+        // updateOrCreate (bukan delete()+create()) — aman dijalankan ulang
+        // lewat migrate tanpa mengubah ID baris yang sudah ada.
         foreach ($rows as $i => [$nama, $nilai]) {
-            FaktorStres::create([
-                'nama' => $nama,
+            FaktorStres::query()->updateOrCreate(['nama' => $nama], [
                 'nilai' => $nilai,
                 'urutan' => $i + 1,
                 'aktif' => true,
