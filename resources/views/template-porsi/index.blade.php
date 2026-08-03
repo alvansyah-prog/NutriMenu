@@ -6,7 +6,10 @@
     <div class="card">
         <div class="toolbar">
             <div class="card-title" style="margin:0;">Template Jumlah Porsi</div>
-            <button class="btn" onclick="openTemplateModal()">+ Tambah Template</button>
+            <div>
+                <button class="btn btn-outline" onclick="openBulkTemplateModal()">+ Tambah Banyak Sekaligus</button>
+                <button class="btn" onclick="openTemplateModal()">+ Tambah Template</button>
+            </div>
         </div>
         <div class="form-hint" style="margin-bottom:14px;">
             Template ini bisa dipakai di Langkah 3 wizard Perencanaan Menu untuk mengisi Total Porsi tiap golongan secara otomatis.
@@ -126,6 +129,82 @@
             </form>
         </div>
     </div>
+
+    <div class="modal-overlay" id="bulkTemplateModal">
+        <div class="modal-box" style="max-width:96vw;width:1100px;">
+            <h2>Tambah Banyak Template Porsi Sekaligus</h2>
+            <div class="form-hint" style="margin-bottom:12px;">
+                Cocok untuk memasukkan cepat satu seri kalori standar (mis. 1100-3000 kkal) dari sumber Kemenkes/buku diet yang Anda punya.
+                Baris yang Nama-nya dibiarkan kosong akan dilewati (tidak tersimpan).
+            </div>
+            <form method="POST" action="{{ route('template-porsi.bulk-store') }}">
+                @csrf
+                <div style="overflow-x:auto;">
+                    <table class="tbl" style="min-width:900px;">
+                        <thead>
+                            <tr>
+                                <th style="min-width:180px;">Nama Template</th>
+                                <th style="min-width:100px;">Kalori Acuan</th>
+                                <th style="min-width:100px;">Protein Acuan</th>
+                                <th style="min-width:140px;">Kategori</th>
+                                @foreach ($golongans as $golongan)
+                                    <th style="min-width:70px;" title="{{ $golongan->nama_lengkap }}">{{ $golongan->nama }}</th>
+                                @endforeach
+                                <th style="width:60px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="bulkRowsBody"></tbody>
+                    </table>
+                </div>
+
+                <template id="bulkRowTemplate">
+                    <tr>
+                        <td><input type="text" class="form-control" name="rows[__INDEX__][nama]" placeholder="mis. Diet 1700 kkal"></td>
+                        <td><input type="number" step="1" min="0" class="form-control" name="rows[__INDEX__][kalori_acuan]"></td>
+                        <td><input type="number" step="0.1" min="0" class="form-control" name="rows[__INDEX__][protein_acuan]"></td>
+                        <td><input type="text" class="form-control" name="rows[__INDEX__][kategori]" placeholder="opsional"></td>
+                        @foreach ($golongans as $golongan)
+                            <td><input type="number" step="0.5" min="0" class="form-control" name="rows[__INDEX__][porsi][{{ $golongan->id }}]" title="{{ $golongan->nama_lengkap }}"></td>
+                        @endforeach
+                        <td><button type="button" class="btn btn-danger btn-sm" onclick="this.closest('tr').remove()">Hapus</button></td>
+                    </tr>
+                </template>
+
+                <div class="modal-actions" style="justify-content:space-between;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="bulkAddRow()">+ Tambah Baris</button>
+                    <div>
+                        <button type="button" class="btn btn-secondary" onclick="closeBulkTemplateModal()">Batal</button>
+                        <button type="submit" class="btn">Simpan Semua</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let bulkRowIndex = 0;
+
+        function bulkAddRow() {
+            const tpl = document.getElementById('bulkRowTemplate');
+            const html = tpl.innerHTML.split('__INDEX__').join(bulkRowIndex++);
+            document.getElementById('bulkRowsBody').insertAdjacentHTML('beforeend', html);
+        }
+
+        function openBulkTemplateModal() {
+            document.getElementById('bulkRowsBody').innerHTML = '';
+            bulkRowIndex = 0;
+            for (let i = 0; i < 3; i++) bulkAddRow();
+            document.getElementById('bulkTemplateModal').classList.add('show');
+        }
+
+        function closeBulkTemplateModal() {
+            document.getElementById('bulkTemplateModal').classList.remove('show');
+        }
+
+        document.getElementById('bulkTemplateModal').addEventListener('click', function (e) {
+            if (e.target === this) closeBulkTemplateModal();
+        });
+    </script>
 
     <script>
         const TEMPLATE_STORE_URL = @json(route('template-porsi.store'));

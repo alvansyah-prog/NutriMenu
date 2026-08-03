@@ -11,14 +11,12 @@
             <select class="form-control" id="f_pasien"></select>
         </div>
 
+        <div id="pasienInfo"></div>
+
         <div class="form-row">
             <div class="form-group">
                 <label>Tanggal</label>
                 <input type="date" class="form-control" id="f_tanggal">
-            </div>
-            <div class="form-group">
-                <label>Ambil Target dari Perencanaan (opsional)</label>
-                <select class="form-control" id="f_perencanaan"></select>
             </div>
         </div>
 
@@ -40,6 +38,7 @@
                 <input type="number" step="0.1" class="form-control" id="f_karbo_target">
             </div>
         </div>
+        <div class="form-hint" style="margin-top:-8px;margin-bottom:14px;">Isi manual sesuai kebutuhan gizi pasien — Food Recall mencatat asupan nyata pasien dan tidak diambil otomatis dari Perencanaan Menu manapun.</div>
 
         <div class="form-group">
             <label>Catatan</label>
@@ -80,14 +79,13 @@
 
     const state = {
         pasien_id: null,
-        perencanaan_id: null,
         tanggal: NM.today,
         kalori_target: '',
         protein_target: '',
         lemak_target: '',
         karbo_target: '',
         catatan: '',
-        items: [{ sumber: 'bahan', bahan_id: null, tkpi_makanan_id: null, waktu_makan_id: null, gram_dimakan: '', nama_manual: '', energi_manual: '', protein_manual: '', lemak_manual: '', karbo_manual: '' }],
+        items: [{ sumber: 'bahan', bahan_id: null, tkpi_makanan_id: null, waktu_makan_id: null, gram_dimakan: '', urt_dimakan: '', nama_manual: '', energi_manual: '', protein_manual: '', lemak_manual: '', karbo_manual: '' }],
     };
 
     function num(n) { n = parseFloat(n); return isFinite(n) ? n : 0; }
@@ -139,10 +137,16 @@
         return html;
     }
 
+    // Untuk sumber 'bahan' yang datanya punya URT (Ukuran Rumah Tangga): input
+    // yang diisi pengguna adalah JUMLAH URT, lalu Gram dihitung otomatis dari situ
+    // (fleksibel — kalau bahan tidak punya data URT, otomatis balik ke input Gram
+    // langsung seperti sebelumnya, tidak dipaksa URT). Untuk sumber 'tkpi'/'manual'
+    // (tidak ada data URT sama sekali), Gram tetap jadi input langsung seperti semula.
     function hitungItem(item) {
         if (item.sumber === 'manual') {
             return {
-                porsi: null,
+                gram: num(item.gram_dimakan) || null,
+                editableGram: true,
                 energi: num(item.energi_manual),
                 protein: num(item.protein_manual),
                 lemak: num(item.lemak_manual),
@@ -152,12 +156,14 @@
 
         if (item.sumber === 'tkpi') {
             const t = (NM.tkpiMakanans || []).find(x => x.id === item.tkpi_makanan_id);
-            if (!t || !num(item.gram_dimakan)) {
-                return { porsi: null, energi: 0, protein: 0, lemak: 0, karbo: 0 };
+            const gram = num(item.gram_dimakan);
+            if (!t || !gram) {
+                return { gram: gram || null, editableGram: true, energi: 0, protein: 0, lemak: 0, karbo: 0 };
             }
-            const faktor = num(item.gram_dimakan) / 100;
+            const faktor = gram / 100;
             return {
-                porsi: null,
+                gram,
+                editableGram: true,
                 energi: faktor * num(t.energi_kkal),
                 protein: faktor * num(t.protein_g),
                 lemak: faktor * num(t.lemak_g),
@@ -166,12 +172,23 @@
         }
 
         const bahan = NM.bahans.find(b => b.id === item.bahan_id);
-        if (!bahan || !bahan.gram || !num(item.gram_dimakan)) {
-            return { porsi: 0, energi: 0, protein: 0, lemak: 0, karbo: 0 };
+        if (!bahan) {
+            return { gram: null, editableGram: true, energi: 0, protein: 0, lemak: 0, karbo: 0 };
         }
-        const porsi = num(item.gram_dimakan) / bahan.gram;
+
+        const punyaUrt = !!(bahan.urt_jumlah && bahan.gram);
+        const gram = punyaUrt
+            ? (num(item.urt_dimakan) > 0 ? (num(item.urt_dimakan) / bahan.urt_jumlah) * bahan.gram : 0)
+            : num(item.gram_dimakan);
+
+        if (!bahan.gram || !gram) {
+            return { gram: gram || null, editableGram: !punyaUrt, energi: 0, protein: 0, lemak: 0, karbo: 0 };
+        }
+
+        const porsi = gram / bahan.gram;
         return {
-            porsi,
+            gram,
+            editableGram: !punyaUrt,
             energi: porsi * num(bahan.energi),
             protein: porsi * num(bahan.protein),
             lemak: porsi * num(bahan.lemak),
@@ -180,7 +197,7 @@
     }
 
     function addItem() {
-        state.items.push({ sumber: 'bahan', bahan_id: null, tkpi_makanan_id: null, waktu_makan_id: null, gram_dimakan: '', nama_manual: '', energi_manual: '', protein_manual: '', lemak_manual: '', karbo_manual: '' });
+        state.items.push({ sumber: 'bahan', bahan_id: null, tkpi_makanan_id: null, waktu_makan_id: null, gram_dimakan: '', urt_dimakan: '', nama_manual: '', energi_manual: '', protein_manual: '', lemak_manual: '', karbo_manual: '' });
         renderItems();
     }
 
@@ -210,6 +227,9 @@
             totalE += hasil.energi; totalP += hasil.protein; totalL += hasil.lemak; totalK += hasil.karbo;
 
             let bahanCell;
+            const bahanSelected = item.sumber === 'bahan' ? NM.bahans.find(b => b.id === item.bahan_id) : null;
+            const punyaUrt = !!(bahanSelected && bahanSelected.urt_jumlah && bahanSelected.gram);
+
             if (item.sumber === 'manual') {
                 bahanCell = `
                 <div style="display:flex;flex-direction:column;gap:4px;">
@@ -238,11 +258,19 @@
                 </div>`;
             }
 
+            const urtCell = punyaUrt
+                ? `<input type="number" step="0.1" min="0" value="${item.urt_dimakan ?? ''}" oninput="onItemChange(${i}, 'urt_dimakan', this.value)" placeholder="${bahanSelected.urt_satuan || 'URT'}">`
+                : `<span style="opacity:.5;display:block;text-align:center;">&mdash;</span>`;
+
+            const gramCell = hasil.editableGram
+                ? `<input type="number" step="0.1" min="0" value="${item.gram_dimakan ?? ''}" oninput="onItemChange(${i}, 'gram_dimakan', this.value)" placeholder="gram">`
+                : `<span style="display:block;text-align:center;">${hasil.gram ? fmt1(hasil.gram) + ' g' : '-'}</span>`;
+
             return `<tr>
                 <td><select onchange="onItemChange(${i}, 'waktu_makan_id', this.value)">${waktuOptionsHtml(item.waktu_makan_id)}</select></td>
                 <td>${bahanCell}</td>
-                <td><input type="number" step="0.1" min="0" value="${item.gram_dimakan}" oninput="onItemChange(${i}, 'gram_dimakan', this.value)" placeholder="gram"></td>
-                <td style="text-align:center;">${hasil.porsi !== null ? (hasil.porsi ? hasil.porsi.toFixed(2) : '-') : '&mdash;'}</td>
+                <td>${urtCell}</td>
+                <td>${gramCell}</td>
                 <td style="text-align:center;">${hasil.energi ? fmt1(hasil.energi) : '-'}</td>
                 <td style="text-align:center;">${hasil.protein ? fmt1(hasil.protein) : '-'}</td>
                 <td style="text-align:center;">${hasil.lemak ? fmt1(hasil.lemak) : '-'}</td>
@@ -268,7 +296,7 @@
             <table class="item-tbl">
                 <thead>
                     <tr>
-                        <th>Waktu Makan</th><th>Bahan</th><th>Gram Dimakan</th><th>Porsi</th>
+                        <th>Waktu Makan</th><th>Bahan</th><th>URT</th><th>Gram</th>
                         <th>E (kkal)</th><th>P (g)</th><th>L (g)</th><th>KH (g)</th><th></th>
                     </tr>
                 </thead>
@@ -301,28 +329,21 @@
         document.getElementById('f_pasien').innerHTML = options;
     }
 
-    function renderPerencanaanSelect() {
-        const list = NM.perencanaans.filter(p => p.pasien_id === state.pasien_id);
-        const options = `<option value="">-- pilih perencanaan --</option>` +
-            list.map(p => `<option value="${p.id}">${p.tanggal} — ${p.kalori} kkal</option>`).join('');
-        document.getElementById('f_perencanaan').innerHTML = options;
+    function renderPasienInfo() {
+        const box = document.getElementById('pasienInfo');
+        const p = NM.pasiens.find(x => x.id === state.pasien_id);
+        if (!p || !p.bmi) { box.innerHTML = ''; return; }
+
+        box.innerHTML = `<div class="info-box" style="background:var(--hijau-light);border-radius:8px;padding:10px 14px;font-size:13.5px;margin-bottom:14px;">
+            <b>BMI:</b> ${fmt1(p.bmi)} (${p.bmi_kategori}) &nbsp;|&nbsp;
+            <b>TB:</b> ${p.tb ? fmt1(p.tb) + ' cm' : '-'} &nbsp;|&nbsp;
+            <b>BB:</b> ${p.bb ? fmt1(p.bb) + ' kg' : '-'}
+        </div>`;
     }
 
     document.getElementById('f_pasien').addEventListener('change', function () {
         state.pasien_id = this.value ? parseInt(this.value, 10) : null;
-        renderPerencanaanSelect();
-    });
-
-    document.getElementById('f_perencanaan').addEventListener('change', function () {
-        state.perencanaan_id = this.value ? parseInt(this.value, 10) : null;
-        const p = NM.perencanaans.find(x => x.id == this.value);
-        if (p) {
-            document.getElementById('f_kalori_target').value = p.kalori;
-            document.getElementById('f_protein_target').value = p.protein;
-            document.getElementById('f_lemak_target').value = p.lemak;
-            document.getElementById('f_karbo_target').value = p.karbo;
-            renderItems();
-        }
+        renderPasienInfo();
     });
 
     ['f_kalori_target', 'f_protein_target', 'f_lemak_target', 'f_karbo_target'].forEach(id => {
@@ -372,8 +393,7 @@
 
         Object.assign(state, parsed.state);
         document.getElementById('f_pasien').value = state.pasien_id ?? '';
-        renderPerencanaanSelect();
-        document.getElementById('f_perencanaan').value = state.perencanaan_id ?? '';
+        renderPasienInfo();
         document.getElementById('f_tanggal').value = state.tanggal ?? NM.today;
         document.getElementById('f_kalori_target').value = state.kalori_target ?? '';
         document.getElementById('f_protein_target').value = state.protein_target ?? '';
@@ -388,15 +408,17 @@
 
         const items = state.items
             .filter(i => {
-                if (i.sumber === 'manual') return i.nama_manual && num(i.energi_manual) > 0 && num(i.gram_dimakan) > 0;
-                if (i.sumber === 'tkpi') return i.tkpi_makanan_id && num(i.gram_dimakan) > 0;
-                return i.bahan_id && num(i.gram_dimakan) > 0;
+                const hasil = hitungItem(i);
+                if (i.sumber === 'manual') return i.nama_manual && num(i.energi_manual) > 0 && num(hasil.gram) > 0;
+                if (i.sumber === 'tkpi') return i.tkpi_makanan_id && num(hasil.gram) > 0;
+                return i.bahan_id && num(hasil.gram) > 0;
             })
             .map(i => {
+                const hasil = hitungItem(i);
                 if (i.sumber === 'manual') {
                     return {
                         waktu_makan_id: i.waktu_makan_id,
-                        gram_dimakan: num(i.gram_dimakan),
+                        gram_dimakan: num(hasil.gram),
                         nama_manual: i.nama_manual,
                         energi_manual: num(i.energi_manual),
                         protein_manual: num(i.protein_manual),
@@ -408,13 +430,14 @@
                     return {
                         tkpi_makanan_id: i.tkpi_makanan_id,
                         waktu_makan_id: i.waktu_makan_id,
-                        gram_dimakan: num(i.gram_dimakan),
+                        gram_dimakan: num(hasil.gram),
                     };
                 }
                 return {
                     bahan_id: i.bahan_id,
                     waktu_makan_id: i.waktu_makan_id,
-                    gram_dimakan: num(i.gram_dimakan),
+                    gram_dimakan: num(hasil.gram),
+                    urt_dimakan: i.urt_dimakan ? num(i.urt_dimakan) : null,
                 };
             });
 
@@ -422,7 +445,6 @@
 
         const payload = {
             pasien_id: parseInt(pasienId, 10),
-            perencanaan_id: state.perencanaan_id || null,
             tanggal: document.getElementById('f_tanggal').value,
             kalori_target: document.getElementById('f_kalori_target').value || null,
             protein_target: document.getElementById('f_protein_target').value || null,
@@ -469,7 +491,6 @@
 
     document.getElementById('f_tanggal').value = NM.today;
     renderPasienSelect();
-    renderPerencanaanSelect();
     tryRestoreDraft();
     renderItems();
     setInterval(saveDraftToStorage, 5000);

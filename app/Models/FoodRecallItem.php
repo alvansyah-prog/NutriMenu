@@ -11,6 +11,7 @@ class FoodRecallItem extends Model
 
     protected $casts = [
         'gram_dimakan' => 'float',
+        'urt_dimakan' => 'float',
         'urutan' => 'integer',
         'energi_manual' => 'float',
         'protein_manual' => 'float',

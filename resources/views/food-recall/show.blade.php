@@ -25,9 +25,6 @@
                     {{ $foodRecall->pasien->usia }} th &middot;
                     {{ $foodRecall->pasien->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan' }} &middot;
                     Tanggal recall: {{ $foodRecall->tanggal->translatedFormat('d F Y') }}
-                    @if ($foodRecall->perencanaan)
-                        &middot; Target diambil dari Perencanaan {{ $foodRecall->perencanaan->tanggal->translatedFormat('d F Y') }}
-                    @endif
                 </div>
             </div>
             <form method="POST" action="{{ route('food-recall.destroy', $foodRecall) }}" onsubmit="return confirm('Hapus food recall ini?');">
@@ -82,7 +79,7 @@
                 <div style="font-weight:600;color:var(--hijau-dark);margin-bottom:8px;">{{ $namaWaktu }}</div>
                 <table class="tbl">
                     <thead>
-                        <tr><th>Bahan</th><th>Gram Dimakan</th><th>Porsi</th><th>E</th><th>P</th><th>L</th><th>KH</th></tr>
+                        <tr><th>Bahan</th><th>URT</th><th>Gram</th><th>E</th><th>P</th><th>L</th><th>KH</th></tr>
                     </thead>
                     <tbody>
                         @foreach ($daftar as $r)
@@ -97,8 +94,15 @@
                                         <span class="form-hint">(input manual)</span>
                                     @endif
                                 </td>
+                                <td>
+                                    @if ($r['item']->urt_dimakan)
+                                        {{ rtrim(rtrim(number_format($r['item']->urt_dimakan, 2), '0'), '.') }}
+                                        @if ($r['bahan'] && $r['bahan']->urt_satuan) {{ $r['bahan']->urt_satuan }} @endif
+                                    @else
+                                        -
+                                    @endif
+                                </td>
                                 <td>{{ number_format($r['item']->gram_dimakan, 1) }} g</td>
-                                <td>{{ $r['porsi'] !== null ? number_format($r['porsi'], 2) : '-' }}</td>
                                 <td>{{ number_format($r['energi'], 1) }}</td>
                                 <td>{{ number_format($r['protein'], 1) }}</td>
                                 <td>{{ number_format($r['lemak'], 1) }}</td>

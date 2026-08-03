@@ -233,6 +233,12 @@
         .empty-state { text-align: center; padding: 40px 20px; color: var(--abu); }
 
         .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
+
+        .table-search { max-width: 320px; margin-bottom: 14px; }
+
+        .searchable-select-wrap { position: relative; }
+        .searchable-select-list { scrollbar-width: thin; }
+        .searchable-select-item:hover, .searchable-select-item.active { background: var(--hijau-light); }
     </style>
     @stack('styles')
 </head>
@@ -257,6 +263,7 @@
                     <div class="nav-sub">
                         <a href="{{ route('master.index', 'golongan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'golongan' ? 'active' : '' }}">🔄 <span class="nav-text">Golongan Penukar</span></a>
                         <a href="{{ route('master.index', 'bahan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'bahan' ? 'active' : '' }}">🍚 <span class="nav-text">Bahan Makanan</span></a>
+                        <a href="{{ route('master.index', 'bahan-makanan-umum') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'bahan-makanan-umum' ? 'active' : '' }}">⭐ <span class="nav-text">Bahan Makanan Umum</span></a>
                         <a href="{{ route('master.index', 'tkpi') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'tkpi' ? 'active' : '' }}">🥫 <span class="nav-text">TKPI (Data Gizi Lengkap)</span></a>
                         <a href="{{ route('master.index', 'waktu-makan') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'waktu-makan' ? 'active' : '' }}">⏰ <span class="nav-text">Waktu Makan</span></a>
                         <a href="{{ route('master.index', 'standar-kalori') }}" class="nav-link {{ request()->routeIs('master.*') && request()->route('slug') == 'standar-kalori' ? 'active' : '' }}">📐 <span class="nav-text">Standar Kalori</span></a>
@@ -359,6 +366,159 @@
             try { closed = localStorage.getItem('nutrimenu_navgroup_' + group.dataset.groupKey) === '1'; } catch (e) {}
             if (closed) group.classList.add('closed');
         });
+
+        // Filter baris tabel (Master Data & list lain) berdasar teks bebas —
+        // dipakai lewat <input oninput="filterTableRows(this, '#tabelId')">.
+        window.filterTableRows = function (inputEl, tableSelector) {
+            const table = typeof tableSelector === 'string' ? document.querySelector(tableSelector) : tableSelector;
+            if (!table) return;
+            const q = inputEl.value.trim().toLowerCase();
+            table.querySelectorAll('tbody > tr').forEach(row => {
+                row.style.display = (!q || row.textContent.toLowerCase().includes(q)) ? '' : 'none';
+            });
+        };
+
+        // Searchable select generik — membungkus SEMUA <select> non-multiple di
+        // halaman (kecuali yang ditandai data-plain) dengan kotak cari+dropdown,
+        // tanpa mengubah <select> aslinya (tetap ada di DOM, cuma disamarkan
+        // secara visual) supaya name/value, listener onchange, dan validasi
+        // required yang sudah ada tidak perlu disentuh sama sekali. Otomatis ikut
+        // menjangkau select yang di-render ulang lewat innerHTML (wizard
+        // Perencanaan & Food Recall) lewat MutationObserver di bawah.
+        (function () {
+            const nativeSelectValueDescriptor = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+
+            function optionEntries(select) {
+                const entries = [];
+                Array.from(select.children).forEach(child => {
+                    if (child.tagName === 'OPTGROUP') {
+                        Array.from(child.children).forEach(opt => entries.push({ opt, group: child.label }));
+                    } else if (child.tagName === 'OPTION') {
+                        entries.push({ opt: child, group: null });
+                    }
+                });
+                return entries;
+            }
+
+            function buildCombobox(select) {
+                if (select.dataset.enhanced === '1' || select.hasAttribute('data-plain') || select.multiple) return;
+                select.dataset.enhanced = '1';
+
+                const originalStyle = select.getAttribute('style') || '';
+                const originalClass = select.className;
+
+                const wrap = document.createElement('div');
+                wrap.className = 'searchable-select-wrap';
+
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = originalClass;
+                if (originalStyle) input.setAttribute('style', originalStyle);
+                input.autocomplete = 'off';
+                input.placeholder = 'Cari...';
+
+                const list = document.createElement('div');
+                list.className = 'searchable-select-list';
+                Object.assign(list.style, {
+                    position: 'absolute', zIndex: 80, top: '100%', left: '0', right: '0',
+                    maxHeight: '240px', overflowY: 'auto', background: '#fff',
+                    border: '1px solid var(--border)', borderRadius: '6px', marginTop: '2px',
+                    boxShadow: '0 6px 16px rgba(0,0,0,.15)', display: 'none',
+                });
+
+                select.parentNode.insertBefore(wrap, select);
+                wrap.appendChild(input);
+                wrap.appendChild(list);
+                wrap.appendChild(select);
+
+                // Sr-only-style: select TETAP dianggap "dirender" (bukan display:none)
+                // supaya browser tidak menolak submit form untuk select yang required
+                // ("not focusable" error) — cuma disamarkan visual di belakang input.
+                Object.assign(select.style, {
+                    position: 'absolute', width: '1px', height: '1px', padding: '0',
+                    margin: '-1px', border: '0', opacity: '0', pointerEvents: 'none',
+                });
+
+                function syncInputFromSelect() {
+                    const selected = select.options[select.selectedIndex];
+                    input.value = (selected && selected.value) ? selected.textContent.trim() : '';
+                }
+
+                // Kode lain di aplikasi (wizard Perencanaan, Food Recall, dst) kadang
+                // set "select.value = ..." langsung lewat JS (bukan lewat combobox
+                // ini) — override property "value" ini supaya tampilan input tetap
+                // ikut sinkron setiap kali itu terjadi, tanpa perlu ubah kode lain.
+                Object.defineProperty(select, 'value', {
+                    configurable: true,
+                    get() { return nativeSelectValueDescriptor.get.call(select); },
+                    set(v) { nativeSelectValueDescriptor.set.call(select, v); syncInputFromSelect(); },
+                });
+
+                function renderList(filterText) {
+                    const q = (filterText || '').toLowerCase();
+                    let html = '';
+                    let lastGroup;
+                    optionEntries(select).forEach(({ opt, group }) => {
+                        if (!opt.value && !q) return;
+                        const text = opt.textContent || '';
+                        if (q && !text.toLowerCase().includes(q)) return;
+
+                        if (group !== lastGroup) {
+                            html += `<div style="padding:6px 10px;font-size:11px;font-weight:700;text-transform:uppercase;opacity:.55;">${group ?? ''}</div>`;
+                            lastGroup = group;
+                        }
+                        html += `<div class="searchable-select-item" data-value="${opt.value.replace(/"/g, '&quot;')}" style="padding:7px 12px;cursor:pointer;font-size:13.5px;">${text}</div>`;
+                    });
+                    list.innerHTML = html || '<div style="padding:8px 12px;font-size:13px;opacity:.6;">Tidak ada hasil</div>';
+                }
+
+                input.addEventListener('focus', function () {
+                    renderList('');
+                    list.style.display = 'block';
+                });
+
+                input.addEventListener('input', function () {
+                    renderList(input.value);
+                    list.style.display = 'block';
+                });
+
+                list.addEventListener('mousedown', function (e) {
+                    const item = e.target.closest('.searchable-select-item');
+                    if (!item) return;
+                    e.preventDefault();
+                    select.value = item.dataset.value;
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                    syncInputFromSelect();
+                    list.style.display = 'none';
+                });
+
+                document.addEventListener('click', function (e) {
+                    if (!wrap.contains(e.target)) {
+                        list.style.display = 'none';
+                        syncInputFromSelect(); // buang teks ketikan yang belum dipilih jadi opsi
+                    }
+                });
+
+                syncInputFromSelect();
+            }
+
+            function enhanceAll(root) {
+                root.querySelectorAll('select').forEach(buildCombobox);
+            }
+
+            enhanceAll(document);
+
+            const observer = new MutationObserver(function (mutations) {
+                mutations.forEach(function (m) {
+                    m.addedNodes.forEach(function (node) {
+                        if (node.nodeType !== 1) return;
+                        if (node.tagName === 'SELECT') buildCombobox(node);
+                        else if (node.querySelectorAll) enhanceAll(node);
+                    });
+                });
+            });
+            observer.observe(document.body, { childList: true, subtree: true });
+        })();
     </script>
     @stack('scripts')
 </body>

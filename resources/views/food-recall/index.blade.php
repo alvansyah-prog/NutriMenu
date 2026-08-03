@@ -12,7 +12,8 @@
         @if ($foodRecalls->isEmpty())
             <div class="empty-state">Belum ada data food recall.</div>
         @else
-            <table class="tbl">
+            <input type="text" class="form-control table-search" placeholder="Cari pasien..." oninput="filterTableRows(this, '#foodRecallTable')">
+            <table class="tbl" id="foodRecallTable">
                 <thead>
                     <tr>
                         <th>Tanggal</th>

@@ -12,7 +12,8 @@
         @if ($pasiens->isEmpty())
             <div class="empty-state">Belum ada data pasien.</div>
         @else
-            <table class="tbl">
+            <input type="text" class="form-control table-search" placeholder="Cari pasien..." oninput="filterTableRows(this, '#pasienTable')">
+            <table class="tbl" id="pasienTable">
                 <thead>
                     <tr>
                         <th>Nama</th>

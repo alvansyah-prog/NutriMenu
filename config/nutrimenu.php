@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Bahan;
+use App\Models\BahanMakananUmum;
 use App\Models\Edukasi;
 use App\Models\FaktorStres;
 use App\Models\Golongan;
@@ -62,6 +63,19 @@ return [
                 ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
             ],
             'columns' => ['nama', 'golongan', 'gram', 'urt', 'natrium_mg', 'kalium_mg'],
+        ],
+
+        'bahan-makanan-umum' => [
+            'label' => 'Bahan Makanan Umum',
+            'model' => BahanMakananUmum::class,
+            'order_by' => 'urutan',
+            'with' => ['waktuMakan', 'bahan.golongan'],
+            'fields' => [
+                ['key' => 'waktu_makan_id', 'label' => 'Waktu Makan', 'type' => 'select', 'required' => true, 'hint' => 'Bahan ini akan otomatis tercentang sebagai pilihan default untuk waktu makan ini di Perencanaan pasien baru.'],
+                ['key' => 'bahan_id', 'label' => 'Bahan Makanan', 'type' => 'select', 'required' => true],
+                ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
+            ],
+            'columns' => ['waktu_makan', 'bahan'],
         ],
 
         'tkpi' => [

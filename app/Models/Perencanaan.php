@@ -17,6 +17,7 @@ class Perencanaan extends Model
         'karbo' => 'float',
         'bb_acuan_manual' => 'float',
         'energi_manual_kkal_per_kgbb' => 'float',
+        'protein_manual_g_per_kgbb' => 'float',
         'slots' => 'array',
         'porsi' => 'array',
         'bahan_pilihan' => 'array',
@@ -48,6 +49,63 @@ class Perencanaan extends Model
         }
 
         return array_map('intval', $level2);
+    }
+
+    /**
+     * Isi bahan_pilihan AWAL dari master data Bahan Makanan Umum (dicocokkan
+     * per waktu makan + golongan yang porsinya > 0), supaya nutrisionis tidak
+     * perlu mencentang satu-satu tiap bikin rencana baru. Dipanggil SEKALI
+     * saat plan baru dibuat (bukan tiap render show()), supaya sesudahnya
+     * pilihan yang disimpan pengguna — termasuk kalau sengaja dikosongkan —
+     * tidak pernah ditimpa ulang oleh master data ini.
+     */
+    public function seedBahanPilihanDariMasterUmum(): void
+    {
+        $pasienModifikasiDietIds = $this->pasien->modifikasiDiets->pluck('id')->all();
+
+        $bahanUmumByWaktu = BahanMakananUmum::query()->where('aktif', true)
+            ->with('bahan')
+            ->get()
+            ->groupBy('waktu_makan_id');
+
+        if ($bahanUmumByWaktu->isEmpty()) {
+            return;
+        }
+
+        $bahanPilihan = [];
+
+        foreach ($this->slots as $index => $slot) {
+            $waktuMakanId = $slot['waktu_makan_id'] ?? null;
+            $daftarUmum = $waktuMakanId ? $bahanUmumByWaktu->get($waktuMakanId) : null;
+
+            if (!$daftarUmum) {
+                continue;
+            }
+
+            foreach ($this->porsi as $golonganId => $slotPorsi) {
+                $jumlahPorsi = (float) ($slotPorsi[$index] ?? 0);
+
+                if ($jumlahPorsi <= 0) {
+                    continue;
+                }
+
+                $bahanIds = $daftarUmum
+                    ->filter(fn ($bmu) => $bmu->bahan && (int) $bmu->bahan->golongan_id === (int) $golonganId)
+                    ->filter(fn ($bmu) => $bmu->bahan->cocokUntukWaktu($waktuMakanId))
+                    ->filter(fn ($bmu) => $bmu->bahan->cocokUntukModifikasiDiet($pasienModifikasiDietIds))
+                    ->pluck('bahan_id')
+                    ->values()
+                    ->all();
+
+                if (!empty($bahanIds)) {
+                    $bahanPilihan[$index][$golonganId] = $bahanIds;
+                }
+            }
+        }
+
+        if (!empty($bahanPilihan)) {
+            $this->update(['bahan_pilihan' => $bahanPilihan]);
+        }
     }
 
     /**

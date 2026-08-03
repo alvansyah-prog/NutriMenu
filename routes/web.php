@@ -61,6 +61,7 @@ Route::middleware('auth')->group(function () {
         Route::prefix('template-porsi')->name('template-porsi.')->group(function () {
             Route::get('/', [TemplatePorsiController::class, 'index'])->name('index');
             Route::post('/', [TemplatePorsiController::class, 'store'])->name('store');
+            Route::post('/bulk', [TemplatePorsiController::class, 'bulkStore'])->name('bulk-store');
             Route::patch('/{templatePorsi}', [TemplatePorsiController::class, 'update'])->name('update');
             Route::delete('/{templatePorsi}', [TemplatePorsiController::class, 'destroy'])->name('destroy');
             Route::patch('/{templatePorsi}/toggle', [TemplatePorsiController::class, 'toggle'])->name('toggle');

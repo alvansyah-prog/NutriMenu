@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Bahan;
 use App\Models\FoodRecall;
 use App\Models\Pasien;
-use App\Models\Perencanaan;
 use App\Models\TkpiMakanan;
 use App\Models\WaktuMakan;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +23,17 @@ class FoodRecallController extends Controller
 
     public function create(): View
     {
-        $pasiens = Pasien::query()->orderBy('nama')->get(['id', 'nama', 'usia', 'jenis_kelamin']);
+        $pasiens = Pasien::query()->orderBy('nama')->get(['id', 'nama', 'usia', 'jenis_kelamin', 'bb', 'tb'])
+            ->map(fn (Pasien $p) => [
+                'id' => $p->id,
+                'nama' => $p->nama,
+                'usia' => $p->usia,
+                'jenis_kelamin' => $p->jenis_kelamin,
+                'bb' => $p->bb,
+                'tb' => $p->tb,
+                'bmi' => $p->bmi,
+                'bmi_kategori' => $p->bmi_kategori,
+            ]);
 
         $bahans = Bahan::query()->where('aktif', true)->with('golongan')->orderBy('urutan')->get()
             ->filter(fn (Bahan $b) => $b->golongan && $b->golongan->aktif)
@@ -43,18 +52,6 @@ class FoodRecallController extends Controller
 
         $waktuMakans = WaktuMakan::query()->where('aktif', true)->orderBy('urutan')->get(['id', 'nama']);
 
-        $perencanaans = Perencanaan::query()->orderByDesc('tanggal')->get(
-            ['id', 'pasien_id', 'tanggal', 'kalori', 'protein', 'lemak', 'karbo']
-        )->map(fn (Perencanaan $p) => [
-            'id' => $p->id,
-            'pasien_id' => $p->pasien_id,
-            'tanggal' => $p->tanggal->format('d M Y'),
-            'kalori' => $p->kalori,
-            'protein' => $p->protein,
-            'lemak' => $p->lemak,
-            'karbo' => $p->karbo,
-        ]);
-
         // Daftar TKPI TIDAK dibatasi waktu makan/kurasi seperti bahan Perencanaan
         // — Food Recall mencatat asupan NYATA pasien, jadi seluruh database
         // gizi lengkap boleh dipilih (lihat catatan pemisahan konsep di
@@ -68,7 +65,6 @@ class FoodRecallController extends Controller
             'bahans' => $bahans,
             'tkpiMakanans' => $tkpiMakanans,
             'waktuMakans' => $waktuMakans,
-            'perencanaans' => $perencanaans,
             'today' => now()->format('Y-m-d'),
             'storeUrl' => route('food-recall.store'),
         ];
@@ -80,7 +76,6 @@ class FoodRecallController extends Controller
     {
         $data = $request->validate([
             'pasien_id' => ['required', 'integer', 'exists:pasiens,id'],
-            'perencanaan_id' => ['nullable', 'integer', 'exists:perencanaans,id'],
             'tanggal' => ['required', 'date'],
             'kalori_target' => ['nullable', 'numeric', 'min:0'],
             'protein_target' => ['nullable', 'numeric', 'min:0'],
@@ -97,11 +92,11 @@ class FoodRecallController extends Controller
             'items.*.karbo_manual' => ['nullable', 'numeric', 'min:0'],
             'items.*.waktu_makan_id' => ['nullable', 'integer'],
             'items.*.gram_dimakan' => ['required', 'numeric', 'min:0.1'],
+            'items.*.urt_dimakan' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $foodRecall = FoodRecall::create([
             'pasien_id' => $data['pasien_id'],
-            'perencanaan_id' => $data['perencanaan_id'] ?? null,
             'tanggal' => $data['tanggal'],
             'kalori_target' => $data['kalori_target'] ?? null,
             'protein_target' => $data['protein_target'] ?? null,
@@ -116,6 +111,7 @@ class FoodRecallController extends Controller
                 'tkpi_makanan_id' => $item['tkpi_makanan_id'] ?? null,
                 'waktu_makan_id' => $item['waktu_makan_id'] ?? null,
                 'gram_dimakan' => $item['gram_dimakan'],
+                'urt_dimakan' => $item['urt_dimakan'] ?? null,
                 'nama_manual' => $item['nama_manual'] ?? null,
                 'energi_manual' => $item['energi_manual'] ?? null,
                 'protein_manual' => $item['protein_manual'] ?? null,

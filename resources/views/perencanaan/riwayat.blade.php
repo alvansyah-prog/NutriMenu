@@ -12,7 +12,8 @@
         @if ($perencanaans->isEmpty())
             <div class="empty-state">Belum ada riwayat perencanaan.</div>
         @else
-            <table class="tbl">
+            <input type="text" class="form-control table-search" placeholder="Cari pasien/diagnosis..." oninput="filterTableRows(this, '#riwayatTable')">
+            <table class="tbl" id="riwayatTable">
                 <thead>
                     <tr>
                         <th>Tanggal</th>

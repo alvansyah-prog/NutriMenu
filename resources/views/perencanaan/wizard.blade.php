@@ -70,7 +70,11 @@
         bbAcuanManual: NM.prefill?.bb_acuan_manual ?? '',
         energiSumber: NM.prefill?.energi_sumber ?? 'otomatis', // 'otomatis' | 'manual'
         energiManualKkalPerKgbb: NM.prefill?.energi_manual_kkal_per_kgbb ?? '',
-        proteinSumber: NM.prefill?.protein_sumber ?? 'otomatis', // 'otomatis' | 'manual'
+        energiMetode: NM.prefill?.energi_metode ?? null, // 'standar'|'manual_kkal_kgbb'|'basal_stres'|'diagnosis'
+        faktorStresId: null,
+        proteinSumber: NM.prefill?.protein_sumber ?? 'otomatis', // 'otomatis' | 'manual' | 'manual_gkgbb'
+        proteinManualGPerKgbb: NM.prefill?.protein_manual_g_per_kgbb ?? '',
+        proteinBbBasis: NM.prefill?.protein_manual_bb_basis ?? null, // 'aktual'|'ideal'|'adjusted' — independen dari bbBasis energi
         macroPriority: NM.prefill?.macro_priority ?? 'lemak', // 'lemak' | 'karbo'
     };
 
@@ -167,8 +171,6 @@
     function renderStep1() {
         const pasienOptions = NM.pasiens.map(p => `<option value="${p.id}" ${p.id === state.pasien_id ? 'selected' : ''}>${p.nama} (${p.usia} th, ${p.jenis_kelamin})</option>`).join('');
         const standarOptions = `<option value="">-- pilih standar (opsional) --</option>` + NM.standarKaloris.map(s => `<option value="${s.id}">${s.nama} — ${s.kalori} kkal</option>`).join('');
-        const faktorStresOptions = `<option value="">-- pilih faktor stres/aktivitas --</option>` +
-            (NM.faktorStres || []).map(f => `<option value="${f.id}">${f.nama} (${fmt2(f.nilai)})</option>`).join('');
         const lemakPersenAwal = state.lemak ? fmt1(lemakGramKePersen(state.lemak, state.kalori)) : '';
         const karboPersenAwal = (state.macroPriority === 'karbo' && state.karbo && num(state.kalori)) ? fmt1(num(state.karbo) * 4 / num(state.kalori) * 100) : '';
 
@@ -209,21 +211,15 @@
             <div id="pasienInfo"></div>
             <div id="bbAcuanInfo"></div>
             <div id="diagnosisGiziInfo"></div>
-            <div id="energiManualInfo"></div>
             <div id="modifikasiDietInfo"></div>
 
-            <div class="form-row" style="align-items:flex-end;">
-                <div class="form-group">
-                    <label>Ambil dari Standar Kalori</label>
-                    <select class="form-control" id="f_standar">${standarOptions}</select>
-                    <div class="form-hint" id="standarKaloriHint"></div>
-                </div>
-                <div class="form-group">
-                    <label>Atau Hitung dari Energi Basal &times; Faktor Stres</label>
-                    <select class="form-control" id="f_faktor_stres">${faktorStresOptions}</select>
-                    <div class="form-hint" id="energiBasalHint"></div>
-                </div>
+            <div class="form-group" style="max-width:340px;">
+                <label>Ambil dari Standar Kalori</label>
+                <select class="form-control" id="f_standar">${standarOptions}</select>
+                <div class="form-hint" id="standarKaloriHint"></div>
             </div>
+
+            <div id="energiMetodeBox"></div>
 
             ${macroToggle}
             <div class="form-row">
@@ -237,6 +233,7 @@
                 </div>
                 ${macroFieldsRow}
             </div>
+            <div id="proteinManualInfo"></div>
 
             <div class="form-row">
                 <div class="form-group">
@@ -268,23 +265,17 @@
             const lemakPersenEl = document.getElementById('f_lemak_persen');
             if (lemakPersenEl) lemakPersenEl.value = fmt1(lemakGramKePersen(s.lemak, s.kalori));
             state.energiSumber = 'otomatis';
+            state.energiMetode = 'standar';
             state.proteinSumber = 'otomatis';
             updateLemakKarboPreview();
-        });
-        document.getElementById('f_faktor_stres').addEventListener('change', function () {
-            const f = (NM.faktorStres || []).find(x => x.id == this.value);
-            const p = getPasienTerpilih();
-            if (f && p && p.energi_basal) {
-                document.getElementById('f_kalori').value = Math.round(p.energi_basal * f.nilai);
-                state.energiSumber = 'otomatis';
-                updateLemakKarboPreview();
-            }
+            renderEnergiMetodeBox();
         });
 
         renderPasienInfo();
         renderDiagnosisGiziInfo();
         renderBbAcuanBox();
-        renderEnergiManualBox();
+        renderEnergiMetodeBox();
+        renderProteinManualBox();
         renderModifikasiDietInfo();
         updateLemakKarboPreview();
     }
@@ -318,21 +309,25 @@
         state.bbBasis = value;
         renderBbAcuanBox();
         renderDiagnosisGiziInfo(true);
-        renderEnergiManualBox();
+        renderEnergiMetodeBox();
+        renderProteinManualBox();
     }
 
     function onBbManualInput(value) {
         state.bbAcuanManual = value;
         renderDiagnosisGiziInfo();
-        renderEnergiManualBox();
+        renderEnergiMetodeBox();
+        renderProteinManualBox();
     }
 
-    // Energi Manual: kkal/kgBB (preset 25/30/35 atau custom) x BB Acuan —
-    // alternatif dari Standar Kalori / Energi Basal x Faktor Stres / rujukan
-    // Kategori Diagnosis Gizi di atas. Sistem tetap menyimpan angka & sumbernya
-    // (state.energiSumber, state.energiManualKkalPerKgbb), bukan cuma hasil akhir.
-    function renderEnergiManualBox() {
-        const box = document.getElementById('energiManualInfo');
+    // Metode Perhitungan Energi — Energi Manual (kkal/kgBB x BB Acuan) dan
+    // Energi Basal x Faktor Stres ditampilkan BERDAMPINGAN supaya bisa
+    // dibandingkan sebelum dipilih, tapi cuma SATU yang boleh aktif menulis
+    // ke field Kalori (ditandai lewat radio & state.energiMetode) — sesuai
+    // permintaan revisi supaya user tidak mencampur dua metode sekaligus.
+    // Standar Kalori & rujukan Kategori Diagnosis Gizi TIDAK ikut grup ini.
+    function renderEnergiMetodeBox() {
+        const box = document.getElementById('energiMetodeBox');
         if (!box) return;
         const p = getPasienTerpilih();
         if (!p) { box.innerHTML = ''; return; }
@@ -340,16 +335,74 @@
         const basisTerpilih = state.bbBasis || 'aktual';
         const bbTerpilih = bbUntukBasis(p, basisTerpilih);
         const preset = [25, 30, 35];
+        const metode = state.energiMetode;
 
-        box.innerHTML = `<div class="form-group" style="margin-top:10px;max-width:460px;">
-            <label style="font-size:12.5px;">Atau Energi Manual (kkal/kgBB &times; ${labelBasisBb(basisTerpilih)}${bbTerpilih ? ' ' + fmt1(bbTerpilih) + ' kg' : ' — isi BB acuan dulu'})</label>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                ${preset.map(v => `<button type="button" class="btn btn-outline btn-sm" onclick="terapkanEnergiManual(${v})">${v} kkal/kgBB</button>`).join('')}
-                <input type="number" step="0.1" style="width:110px;" class="form-control" id="f_energi_manual_custom" placeholder="custom" value="${state.energiManualKkalPerKgbb}">
-                <button type="button" class="btn btn-outline btn-sm" onclick="terapkanEnergiManual(num(document.getElementById('f_energi_manual_custom').value))">Terapkan</button>
+        const previewManual = (bbTerpilih && num(state.energiManualKkalPerKgbb))
+            ? num(state.energiManualKkalPerKgbb) * bbTerpilih : null;
+
+        const fStres = (NM.faktorStres || []).find(f => String(f.id) === String(state.faktorStresId || ''));
+        const previewBasal = (fStres && p.energi_basal) ? p.energi_basal * fStres.nilai : null;
+
+        const faktorStresOptions = `<option value="">-- pilih faktor stres/aktivitas --</option>` +
+            (NM.faktorStres || []).map(f => `<option value="${f.id}" ${String(f.id) === String(state.faktorStresId || '') ? 'selected' : ''}>${f.nama} (${fmt2(f.nilai)})</option>`).join('');
+
+        const panelManualStyle = (metode && metode !== 'manual_kkal_kgbb') ? 'opacity:.55;' : '';
+        const panelBasalStyle = (metode && metode !== 'basal_stres') ? 'opacity:.55;' : '';
+
+        box.innerHTML = `<div class="form-group" style="margin-top:10px;">
+            <label style="font-size:12.5px;">Metode Perhitungan Energi — pilih SATU untuk dipakai (kotak lain tetap tampil sebagai pembanding)</label>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;">
+                <div style="flex:1;min-width:280px;border:1px solid var(--border);border-radius:8px;padding:10px 12px;${panelManualStyle}">
+                    <label class="checkbox-row" style="font-weight:600;font-size:13px;">
+                        <input type="radio" name="energiMetodeRadio" value="manual_kkal_kgbb" ${metode === 'manual_kkal_kgbb' ? 'checked' : ''} onchange="pilihEnergiMetode('manual_kkal_kgbb')">
+                        Energi Manual (kkal/kgBB &times; ${labelBasisBb(basisTerpilih)}${bbTerpilih ? ' ' + fmt1(bbTerpilih) + ' kg' : ''})
+                    </label>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">
+                        ${preset.map(v => `<button type="button" class="btn btn-outline btn-sm" onclick="terapkanEnergiManual(${v})">${v} kkal/kgBB</button>`).join('')}
+                        <input type="number" step="0.1" style="width:100px;" class="form-control" id="f_energi_manual_custom" placeholder="custom" value="${state.energiManualKkalPerKgbb}">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="terapkanEnergiManual(num(document.getElementById('f_energi_manual_custom').value))">Terapkan</button>
+                    </div>
+                    ${previewManual !== null ? `<div class="form-hint" style="margin-top:4px;">Preview: &asymp; <b>${fmt1(previewManual)} kkal</b></div>` : ''}
+                </div>
+                <div style="flex:1;min-width:280px;border:1px solid var(--border);border-radius:8px;padding:10px 12px;${panelBasalStyle}">
+                    <label class="checkbox-row" style="font-weight:600;font-size:13px;">
+                        <input type="radio" name="energiMetodeRadio" value="basal_stres" ${metode === 'basal_stres' ? 'checked' : ''} onchange="pilihEnergiMetode('basal_stres')">
+                        Energi Basal &times; Faktor Stres/Aktivitas
+                    </label>
+                    <select class="form-control" id="f_faktor_stres" style="margin-top:6px;" onchange="onFaktorStresChange(this.value)">${faktorStresOptions}</select>
+                    <div class="form-hint" id="energiBasalHint">${p.energi_basal ? `Energi Basal (Harris-Benedict) pasien ini: ${fmt1(p.energi_basal)} kkal` : 'Pilih pasien dengan BB/TB/usia terisi untuk menampilkan Energi Basal.'}</div>
+                    ${previewBasal !== null ? `<div class="form-hint" style="margin-top:4px;">Preview: &asymp; <b>${fmt1(previewBasal)} kkal</b></div>` : ''}
+                </div>
             </div>
-            ${state.energiSumber === 'manual' ? `<div class="form-hint txt-green">Energi memakai metode manual: ${fmt1(state.energiManualKkalPerKgbb)} kkal/kgBB.</div>` : ''}
         </div>`;
+    }
+
+    function pilihEnergiMetode(metode) {
+        state.energiMetode = metode;
+        const p = getPasienTerpilih();
+
+        if (metode === 'basal_stres') {
+            const fStres = (NM.faktorStres || []).find(f => String(f.id) === String(state.faktorStresId || ''));
+            if (fStres && p && p.energi_basal) {
+                document.getElementById('f_kalori').value = Math.round(p.energi_basal * fStres.nilai);
+                state.energiSumber = 'otomatis';
+                updateLemakKarboPreview();
+            }
+        } else if (metode === 'manual_kkal_kgbb') {
+            const bbTerpilih = bbUntukBasis(p, state.bbBasis || 'aktual');
+            if (bbTerpilih && num(state.energiManualKkalPerKgbb)) {
+                document.getElementById('f_kalori').value = Math.round(num(state.energiManualKkalPerKgbb) * bbTerpilih);
+                state.energiSumber = 'manual';
+                updateLemakKarboPreview();
+            }
+        }
+
+        renderEnergiMetodeBox();
+    }
+
+    function onFaktorStresChange(value) {
+        state.faktorStresId = value || null;
+        pilihEnergiMetode('basal_stres');
     }
 
     function terapkanEnergiManual(kkalPerKgbb) {
@@ -357,11 +410,61 @@
         const bbTerpilih = bbUntukBasis(p, state.bbBasis || 'aktual');
         if (!kkalPerKgbb || !bbTerpilih) { alert('Pilih pasien (dengan BB acuan terisi) dan isi angka kkal/kgBB terlebih dahulu.'); return; }
 
-        state.energiSumber = 'manual';
         state.energiManualKkalPerKgbb = kkalPerKgbb;
+        state.energiMetode = 'manual_kkal_kgbb';
+        state.energiSumber = 'manual';
         document.getElementById('f_kalori').value = Math.round(kkalPerKgbb * bbTerpilih);
         updateLemakKarboPreview();
-        renderEnergiManualBox();
+        renderEnergiMetodeBox();
+    }
+
+    // Protein Manual: g/kgBB (preset atau custom) x BB pilihan SENDIRI —
+    // sengaja independen dari BB Acuan Energi di atas, karena basis protein
+    // bisa berbeda secara klinis (mis. energi pakai BB Adjusted tapi protein
+    // pakai BB Aktual pada pasien obesitas dengan gangguan ginjal).
+    function renderProteinManualBox() {
+        const box = document.getElementById('proteinManualInfo');
+        if (!box) return;
+        const p = getPasienTerpilih();
+        if (!p) { box.innerHTML = ''; return; }
+
+        const basisTerpilih = state.proteinBbBasis || state.bbBasis || 'aktual';
+        const bbTerpilih = bbUntukBasis(p, basisTerpilih);
+        const preset = [0.8, 1.0, 1.2, 1.5, 2.0];
+
+        box.innerHTML = `<div class="form-group" style="margin-top:6px;max-width:560px;">
+            <label style="font-size:12.5px;">Atau Protein Manual (g/kgBB &times; BB pilihan — boleh beda dari BB Acuan Energi, sesuai pertimbangan klinis)</label>
+            <select class="form-control" id="f_protein_bb_basis" style="max-width:260px;margin-bottom:6px;" onchange="onProteinBbBasisChange(this.value)">
+                <option value="aktual" ${basisTerpilih === 'aktual' ? 'selected' : ''}>BB Aktual${p.bb ? ' (' + fmt1(p.bb) + ' kg)' : ''}</option>
+                <option value="ideal" ${basisTerpilih === 'ideal' ? 'selected' : ''}>BB Ideal${p.bb_ideal ? ' (' + fmt1(p.bb_ideal) + ' kg)' : ''}</option>
+                <option value="adjusted" ${basisTerpilih === 'adjusted' ? 'selected' : ''}>BB Adjusted${p.bb_adjusted ? ' (' + fmt1(p.bb_adjusted) + ' kg)' : ''}</option>
+            </select>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                ${preset.map(v => `<button type="button" class="btn btn-outline btn-sm" onclick="terapkanProteinManual(${v})">${v} g/kgBB</button>`).join('')}
+                <input type="number" step="0.01" style="width:100px;" class="form-control" id="f_protein_manual_custom" placeholder="custom" value="${state.proteinManualGPerKgbb}">
+                <button type="button" class="btn btn-outline btn-sm" onclick="terapkanProteinManual(num(document.getElementById('f_protein_manual_custom').value))">Terapkan</button>
+            </div>
+            ${state.proteinSumber === 'manual_gkgbb' ? `<div class="form-hint txt-green">Protein memakai metode manual: ${fmt1(state.proteinManualGPerKgbb)} g/kgBB &times; ${labelBasisBb(basisTerpilih)}${bbTerpilih ? ' (' + fmt1(bbTerpilih) + ' kg)' : ''}.</div>` : ''}
+        </div>`;
+    }
+
+    function onProteinBbBasisChange(value) {
+        state.proteinBbBasis = value;
+        renderProteinManualBox();
+    }
+
+    function terapkanProteinManual(gPerKgbb) {
+        const p = getPasienTerpilih();
+        const basis = state.proteinBbBasis || state.bbBasis || 'aktual';
+        const bbTerpilih = bbUntukBasis(p, basis);
+        if (!gPerKgbb || !bbTerpilih) { alert('Pilih pasien (dengan BB acuan terisi) dan isi angka g/kgBB terlebih dahulu.'); return; }
+
+        state.proteinSumber = 'manual_gkgbb';
+        state.proteinManualGPerKgbb = gPerKgbb;
+        state.proteinBbBasis = basis;
+        document.getElementById('f_protein').value = fmt1(gPerKgbb * bbTerpilih);
+        updateLemakKarboPreview();
+        renderProteinManualBox();
     }
 
     function getPasienTerpilih() {
@@ -373,10 +476,14 @@
 
     function onPasienChange() {
         state.bbBasis = null; // reset ke default (ikut kategori/BB Aktual) saat ganti pasien
+        state.proteinBbBasis = null;
+        state.faktorStresId = null;
+        state.energiMetode = null;
         renderPasienInfo();
         renderDiagnosisGiziInfo();
         renderBbAcuanBox();
-        renderEnergiManualBox();
+        renderEnergiMetodeBox();
+        renderProteinManualBox();
         renderModifikasiDietInfo();
     }
 
@@ -491,6 +598,7 @@
             if (energiSaran !== null && (paksaUpdateProtein || !document.getElementById('f_kalori').value)) {
                 document.getElementById('f_kalori').value = Math.round(energiSaran);
                 state.energiSumber = 'otomatis';
+                state.energiMetode = 'diagnosis';
             }
             if (proteinSaran !== null && (paksaUpdateProtein || !document.getElementById('f_protein').value)) {
                 document.getElementById('f_protein').value = fmt1(proteinSaran);
@@ -501,6 +609,7 @@
                 lemakPersenEl.value = fmt1(lemakSaran);
             }
             updateLemakKarboPreview();
+            if (document.getElementById('energiMetodeBox')) renderEnergiMetodeBox();
 
             box.innerHTML = `<div class="info-box">
                 <b>Rujukan Diagnosis Gizi (1 diagnosis — Kalori, Protein &amp; Lemak disarankan otomatis, tetap bisa diedit):</b>
@@ -1019,7 +1128,10 @@
             bb_acuan_sumber: state.bbBasis === 'manual' ? 'manual' : 'otomatis',
             energi_manual_kkal_per_kgbb: state.energiSumber === 'manual' ? (num(state.energiManualKkalPerKgbb) || null) : null,
             energi_sumber: state.energiSumber,
+            energi_metode: state.energiMetode || null,
             protein_sumber: state.proteinSumber,
+            protein_manual_g_per_kgbb: state.proteinSumber === 'manual_gkgbb' ? (num(state.proteinManualGPerKgbb) || null) : null,
+            protein_manual_bb_basis: state.proteinSumber === 'manual_gkgbb' ? (state.proteinBbBasis || null) : null,
             macro_priority: state.macroPriority,
             cairan: state.cairan,
             slots: state.slots,

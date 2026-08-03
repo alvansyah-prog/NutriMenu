@@ -87,7 +87,10 @@ class PerencanaanController extends Controller
                     'bb_acuan_sumber' => $sumber->bb_acuan_sumber,
                     'energi_manual_kkal_per_kgbb' => $sumber->energi_manual_kkal_per_kgbb,
                     'energi_sumber' => $sumber->energi_sumber,
+                    'energi_metode' => $sumber->energi_metode,
                     'protein_sumber' => $sumber->protein_sumber,
+                    'protein_manual_g_per_kgbb' => $sumber->protein_manual_g_per_kgbb,
+                    'protein_manual_bb_basis' => $sumber->protein_manual_bb_basis,
                     'macro_priority' => $sumber->macro_priority,
                     'cairan' => $sumber->cairan,
                     'slots' => $sumber->slots,
@@ -128,7 +131,10 @@ class PerencanaanController extends Controller
             'bb_acuan_sumber' => ['nullable', 'in:otomatis,manual'],
             'energi_manual_kkal_per_kgbb' => ['nullable', 'numeric', 'min:0'],
             'energi_sumber' => ['nullable', 'in:otomatis,manual'],
-            'protein_sumber' => ['nullable', 'in:otomatis,manual'],
+            'energi_metode' => ['nullable', 'in:standar,manual_kkal_kgbb,basal_stres,diagnosis'],
+            'protein_sumber' => ['nullable', 'in:otomatis,manual,manual_gkgbb'],
+            'protein_manual_g_per_kgbb' => ['nullable', 'numeric', 'min:0'],
+            'protein_manual_bb_basis' => ['nullable', 'in:aktual,ideal,adjusted'],
             'macro_priority' => ['nullable', 'in:lemak,karbo'],
             'cairan' => ['nullable', 'string', 'max:255'],
             'slots' => ['required', 'array', 'min:1'],
@@ -140,6 +146,8 @@ class PerencanaanController extends Controller
         ]);
 
         $perencanaan = Perencanaan::create($data);
+        $perencanaan->load('pasien.modifikasiDiets');
+        $perencanaan->seedBahanPilihanDariMasterUmum();
 
         $request->session()->flash('success', 'Perencanaan berhasil disimpan.');
 

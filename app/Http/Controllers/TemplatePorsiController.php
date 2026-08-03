@@ -27,6 +27,55 @@ class TemplatePorsiController extends Controller
         return back()->with('success', 'Template Porsi berhasil ditambahkan.');
     }
 
+    /**
+     * Tambah banyak Template Porsi sekaligus dalam satu submit — supaya
+     * nutrisionis bisa cepat memasukkan satu seri kalori standar (mis. dari
+     * tabel Kemenkes/buku diet) tanpa buka modal tambah satu-satu berkali-kali.
+     * Baris dengan nama kosong dilewati (dianggap baris kosong yang tidak diisi).
+     */
+    public function bulkStore(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'rows' => ['required', 'array', 'min:1'],
+            'rows.*.nama' => ['nullable', 'string', 'max:255'],
+            'rows.*.kalori_acuan' => ['nullable', 'integer', 'min:0'],
+            'rows.*.protein_acuan' => ['nullable', 'numeric', 'min:0'],
+            'rows.*.kategori' => ['nullable', 'string', 'max:100'],
+            'rows.*.porsi' => ['nullable', 'array'],
+            'rows.*.porsi.*' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        $urutan = (int) (TemplatePorsi::max('urutan') ?? 0);
+        $dibuat = 0;
+
+        foreach ($validated['rows'] as $row) {
+            if (trim($row['nama'] ?? '') === '') {
+                continue;
+            }
+
+            $porsiPerGolongan = [];
+            foreach ($row['porsi'] ?? [] as $golonganId => $jumlah) {
+                if ($jumlah !== null && $jumlah !== '' && (float) $jumlah > 0) {
+                    $porsiPerGolongan[(int) $golonganId] = (float) $jumlah;
+                }
+            }
+
+            $urutan++;
+            TemplatePorsi::create([
+                'nama' => $row['nama'],
+                'kalori_acuan' => $row['kalori_acuan'] ?? null,
+                'protein_acuan' => $row['protein_acuan'] ?? null,
+                'kategori' => $row['kategori'] ?? null,
+                'porsi_per_golongan' => $porsiPerGolongan,
+                'urutan' => $urutan,
+                'aktif' => true,
+            ]);
+            $dibuat++;
+        }
+
+        return back()->with('success', "{$dibuat} template porsi berhasil ditambahkan sekaligus.");
+    }
+
     public function update(Request $request, TemplatePorsi $templatePorsi): RedirectResponse
     {
         $data = $this->validated($request);

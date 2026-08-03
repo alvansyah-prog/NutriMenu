@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Bahan;
 use App\Models\Edukasi;
 use App\Models\Golongan;
 use App\Models\ModifikasiDiet;
@@ -185,6 +186,8 @@ class MasterController extends Controller
         return match ($field['key']) {
             'golongan_id' => Golongan::query()->orderBy('urutan')->get()
                 ->map(fn ($g) => ['value' => $g->id, 'label' => $g->nama_lengkap])->all(),
+            'bahan_id' => Bahan::query()->where('aktif', true)->with('golongan')->orderBy('urutan')->get()
+                ->map(fn ($b) => ['value' => $b->id, 'label' => $b->nama.($b->golongan ? ' — '.$b->golongan->nama_lengkap : '')])->all(),
             'waktu_makan_id', 'waktu_ids' => WaktuMakan::query()->orderBy('urutan')->get()
                 ->map(fn ($w) => ['value' => $w->id, 'label' => $w->nama])->all(),
             'modifikasi_diet_larangan_ids' => ModifikasiDiet::query()->where('aktif', true)->orderBy('urutan')->get()

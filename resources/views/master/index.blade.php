@@ -12,7 +12,8 @@
         @if ($items->isEmpty())
             <div class="empty-state">Belum ada data {{ strtolower($config['label']) }}.</div>
         @else
-            <table class="tbl">
+            <input type="text" class="form-control table-search" placeholder="Cari {{ strtolower($config['label']) }}..." oninput="filterTableRows(this, '#masterTable')">
+            <table class="tbl" id="masterTable">
                 <thead>
                     <tr>
                         <th style="width:70px;">Urutan</th>
@@ -83,6 +84,12 @@
                                             @break
                                         @case('waktu_makan')
                                             {{ $item->waktuMakan->nama ?? 'Semua waktu makan' }}
+                                            @break
+                                        @case('bahan')
+                                            {{ $item->bahan->nama ?? '-' }}
+                                            @if ($item->bahan?->golongan)
+                                                <span class="form-hint">({{ $item->bahan->golongan->nama_lengkap }})</span>
+                                            @endif
                                             @break
                                         @case('basis_bb')
                                             {{ ['aktual' => 'BB Aktual', 'ideal' => 'BB Ideal', 'adjusted' => 'BB Adjusted'][$item->basis_bb] ?? $item->basis_bb }}
