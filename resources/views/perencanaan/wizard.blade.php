@@ -42,6 +42,7 @@
     .txt-green { color: var(--hijau-dark); }
     .txt-red { color: var(--merah); }
     .persen-input { width: 80px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 5px; text-align: center; }
+    .macro-gram-hint { font-size: 15px; font-weight: 700; color: #000; }
 </style>
 @endpush
 
@@ -145,20 +146,32 @@
             const persen = num(karboPersenEl.value);
             const karboGram = kalori * persen / 100 / 4;
             const lemakGram = (kalori - protein * 4 - karboGram * 4) / 9;
+            const lemakPersen = kalori ? lemakGram * 9 / kalori * 100 : 0;
             const hint = document.getElementById('f_karbo_gram_hint');
-            if (hint) hint.textContent = kalori ? `≈ ${fmt1(karboGram)} g karbohidrat` : '';
+            if (hint) {
+                hint.textContent = kalori ? `≈ ${fmt1(karboGram)} g karbohidrat` : '';
+                hint.classList.toggle('macro-gram-hint', !!kalori);
+            }
             const display = document.getElementById('f_lemak_display');
-            if (display) display.value = kalori ? `${fmt1(lemakGram)} g` : '';
+            if (display) display.value = kalori ? `${fmt1(lemakPersen)}` : '';
+            const displayHint = document.getElementById('f_lemak_display_hint');
+            if (displayHint) displayHint.textContent = kalori ? `≈ ${fmt1(lemakGram)} g lemak` : '';
         } else {
             const persenEl = document.getElementById('f_lemak_persen');
             if (!persenEl) return;
             const persen = num(persenEl.value);
             const lemakGram = kalori * persen / 100 / 9;
             const karboGram = (kalori - protein * 4 - lemakGram * 9) / 4;
+            const karboPersen = kalori ? karboGram * 4 / kalori * 100 : 0;
             const hint = document.getElementById('f_lemak_gram_hint');
-            if (hint) hint.textContent = kalori ? `≈ ${fmt1(lemakGram)} g lemak` : '';
+            if (hint) {
+                hint.textContent = kalori ? `≈ ${fmt1(lemakGram)} g lemak` : '';
+                hint.classList.toggle('macro-gram-hint', !!kalori);
+            }
             const display = document.getElementById('f_karbo_display');
-            if (display) display.value = kalori ? `${fmt1(karboGram)} g` : '';
+            if (display) display.value = kalori ? `${fmt1(karboPersen)}` : '';
+            const displayHint = document.getElementById('f_karbo_display_hint');
+            if (displayHint) displayHint.textContent = kalori ? `≈ ${fmt1(karboGram)} g karbohidrat` : '';
         }
     }
 
@@ -190,8 +203,9 @@
                     <div class="form-hint" id="f_karbo_gram_hint"></div>
                 </div>
                 <div class="form-group">
-                    <label>Lemak (otomatis, sisa energi)</label>
+                    <label>Lemak (otomatis, % energi)</label>
                     <input type="text" class="form-control" id="f_lemak_display" readonly>
+                    <div class="form-hint macro-gram-hint" id="f_lemak_display_hint"></div>
                 </div>` : `
                 <div class="form-group">
                     <label>Lemak (% energi)</label>
@@ -199,8 +213,9 @@
                     <div class="form-hint" id="f_lemak_gram_hint">Umumnya 20-30% energi — bisa lebih rendah (&lt;20%) untuk kondisi yang perlu rendah lemak.</div>
                 </div>
                 <div class="form-group">
-                    <label>Karbohidrat (otomatis, sisa energi)</label>
+                    <label>Karbohidrat (otomatis, % energi)</label>
                     <input type="text" class="form-control" id="f_karbo_display" readonly>
+                    <div class="form-hint macro-gram-hint" id="f_karbo_display_hint"></div>
                 </div>`;
 
         document.getElementById('step1').innerHTML = `

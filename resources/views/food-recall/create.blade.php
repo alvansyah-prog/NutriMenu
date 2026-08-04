@@ -219,6 +219,72 @@
         return Math.abs(diffBase - target) / target * 100 <= 5 ? 'txt-green' : 'txt-red';
     }
 
+    // Field yang diketik langsung (URT, Gram, input manual) TIDAK boleh lewat
+    // renderItems() penuh: renderItems mengganti innerHTML seluruh tabel,
+    // menghancurkan-lalu-membuat-ulang elemen <input> yang sedang difokus di
+    // tengah pengetikan. Memindah fokus balik ke input yang baru saja tidak
+    // cukup — <input type="number"> tidak mendukung setSelectionRange(), jadi
+    // browser (Chrome) meletakkan kursor di AWAL field, bukan di akhir, sehingga
+    // digit berikutnya (mis. "0" dari "10") disisipkan sebelum digit pertama
+    // ("10" jadi "01"). Solusinya: field-field ini cukup memperbarui sel-sel
+    // turunannya (E/P/L/KH per baris + footer) lewat DOM secara langsung,
+    // tanpa pernah menyentuh elemen <input>-nya sendiri.
+    function onItemInput(index, field, value) {
+        state.items[index][field] = value;
+        recalcRow(index);
+        recalcFooter();
+    }
+
+    function recalcRow(index) {
+        const row = document.querySelector(`#itemsContainer tr[data-row="${index}"]`);
+        if (!row) return;
+        const hasil = hitungItem(state.items[index]);
+
+        const gramEl = row.querySelector('[data-cell="gram"]');
+        if (gramEl && gramEl.tagName === 'SPAN') {
+            gramEl.textContent = hasil.gram ? `${fmt1(hasil.gram)} g` : '-';
+        }
+
+        ['energi', 'protein', 'lemak', 'karbo'].forEach(key => {
+            const el = row.querySelector(`[data-cell="${key}"]`);
+            if (el) el.textContent = hasil[key] ? fmt1(hasil[key]) : '-';
+        });
+    }
+
+    function recalcFooter() {
+        let totalE = 0, totalP = 0, totalL = 0, totalK = 0;
+        state.items.forEach(item => {
+            const hasil = hitungItem(item);
+            totalE += hasil.energi; totalP += hasil.protein; totalL += hasil.lemak; totalK += hasil.karbo;
+        });
+
+        const targetE = num(document.getElementById('f_kalori_target')?.value ?? state.kalori_target);
+        const targetP = num(document.getElementById('f_protein_target')?.value ?? state.protein_target);
+        const targetL = num(document.getElementById('f_lemak_target')?.value ?? state.lemak_target);
+        const targetK = num(document.getElementById('f_karbo_target')?.value ?? state.karbo_target);
+
+        let persenP = 0, persenL = 0, persenK = 0;
+        if (totalE > 0) {
+            persenP = Math.round(totalP * 4 / totalE * 100);
+            persenL = Math.round(totalL * 9 / totalE * 100);
+            persenK = 100 - persenP - persenL;
+        }
+
+        const totals = { energi: [totalE, targetE, null], protein: [totalP, targetP, persenP], lemak: [totalL, targetL, persenL], karbo: [totalK, targetK, persenK] };
+        Object.keys(totals).forEach(key => {
+            const [val, target, persen] = totals[key];
+            const el = document.querySelector(`#itemsContainer [data-total="${key}"]`);
+            if (!el) return;
+            el.className = cls(val, target);
+            el.innerHTML = persen !== null ? `${fmt1(val)} <small>(${persen}%)</small>` : fmt1(val);
+        });
+
+        ['energi', 'protein', 'lemak', 'karbo'].forEach(key => {
+            const el = document.querySelector(`#itemsContainer [data-target="${key}"]`);
+            if (el) el.textContent = fmt1(totals[key][1]);
+        });
+    }
+
     function renderItems() {
         let totalE = 0, totalP = 0, totalL = 0, totalK = 0;
 
@@ -233,12 +299,12 @@
             if (item.sumber === 'manual') {
                 bahanCell = `
                 <div style="display:flex;flex-direction:column;gap:4px;">
-                    <input type="text" placeholder="Nama makanan (mis. Onde-onde)" value="${item.nama_manual ?? ''}" oninput="onItemChange(${i}, 'nama_manual', this.value)">
+                    <input type="text" placeholder="Nama makanan (mis. Onde-onde)" value="${item.nama_manual ?? ''}" oninput="onItemInput(${i}, 'nama_manual', this.value)">
                     <div style="display:flex;gap:4px;">
-                        <input type="number" step="0.1" min="0" placeholder="Energi kkal" value="${item.energi_manual ?? ''}" oninput="onItemChange(${i}, 'energi_manual', this.value)">
-                        <input type="number" step="0.1" min="0" placeholder="Protein g" value="${item.protein_manual ?? ''}" oninput="onItemChange(${i}, 'protein_manual', this.value)">
-                        <input type="number" step="0.1" min="0" placeholder="Lemak g" value="${item.lemak_manual ?? ''}" oninput="onItemChange(${i}, 'lemak_manual', this.value)">
-                        <input type="number" step="0.1" min="0" placeholder="KH g" value="${item.karbo_manual ?? ''}" oninput="onItemChange(${i}, 'karbo_manual', this.value)">
+                        <input type="number" step="0.1" min="0" placeholder="Energi kkal" value="${item.energi_manual ?? ''}" oninput="onItemInput(${i}, 'energi_manual', this.value)">
+                        <input type="number" step="0.1" min="0" placeholder="Protein g" value="${item.protein_manual ?? ''}" oninput="onItemInput(${i}, 'protein_manual', this.value)">
+                        <input type="number" step="0.1" min="0" placeholder="Lemak g" value="${item.lemak_manual ?? ''}" oninput="onItemInput(${i}, 'lemak_manual', this.value)">
+                        <input type="number" step="0.1" min="0" placeholder="KH g" value="${item.karbo_manual ?? ''}" oninput="onItemInput(${i}, 'karbo_manual', this.value)">
                     </div>
                     <button type="button" class="btn btn-outline btn-sm" style="align-self:flex-start;" onclick="onItemChange(${i}, 'sumber', 'bahan')">&larr; Pilih dari daftar</button>
                 </div>`;
@@ -259,22 +325,22 @@
             }
 
             const urtCell = punyaUrt
-                ? `<input type="number" step="0.1" min="0" value="${item.urt_dimakan ?? ''}" oninput="onItemChange(${i}, 'urt_dimakan', this.value)" placeholder="${bahanSelected.urt_satuan || 'URT'}">`
+                ? `<input type="number" step="0.1" min="0" value="${item.urt_dimakan ?? ''}" oninput="onItemInput(${i}, 'urt_dimakan', this.value)" placeholder="${bahanSelected.urt_satuan || 'URT'}">`
                 : `<span style="opacity:.5;display:block;text-align:center;">&mdash;</span>`;
 
             const gramCell = hasil.editableGram
-                ? `<input type="number" step="0.1" min="0" value="${item.gram_dimakan ?? ''}" oninput="onItemChange(${i}, 'gram_dimakan', this.value)" placeholder="gram">`
-                : `<span style="display:block;text-align:center;">${hasil.gram ? fmt1(hasil.gram) + ' g' : '-'}</span>`;
+                ? `<input type="number" step="0.1" min="0" value="${item.gram_dimakan ?? ''}" oninput="onItemInput(${i}, 'gram_dimakan', this.value)" placeholder="gram">`
+                : `<span data-cell="gram" style="display:block;text-align:center;">${hasil.gram ? fmt1(hasil.gram) + ' g' : '-'}</span>`;
 
-            return `<tr>
+            return `<tr data-row="${i}">
                 <td><select onchange="onItemChange(${i}, 'waktu_makan_id', this.value)">${waktuOptionsHtml(item.waktu_makan_id)}</select></td>
                 <td>${bahanCell}</td>
                 <td>${urtCell}</td>
                 <td>${gramCell}</td>
-                <td style="text-align:center;">${hasil.energi ? fmt1(hasil.energi) : '-'}</td>
-                <td style="text-align:center;">${hasil.protein ? fmt1(hasil.protein) : '-'}</td>
-                <td style="text-align:center;">${hasil.lemak ? fmt1(hasil.lemak) : '-'}</td>
-                <td style="text-align:center;">${hasil.karbo ? fmt1(hasil.karbo) : '-'}</td>
+                <td style="text-align:center;" data-cell="energi">${hasil.energi ? fmt1(hasil.energi) : '-'}</td>
+                <td style="text-align:center;" data-cell="protein">${hasil.protein ? fmt1(hasil.protein) : '-'}</td>
+                <td style="text-align:center;" data-cell="lemak">${hasil.lemak ? fmt1(hasil.lemak) : '-'}</td>
+                <td style="text-align:center;" data-cell="karbo">${hasil.karbo ? fmt1(hasil.karbo) : '-'}</td>
                 <td><button type="button" class="btn btn-danger btn-sm" onclick="removeItem(${i})" ${state.items.length <= 1 ? 'disabled' : ''}>Hapus</button></td>
             </tr>`;
         }).join('');
@@ -304,23 +370,24 @@
                 <tfoot>
                     <tr>
                         <td colspan="4">TOTAL ASUPAN</td>
-                        <td class="${cls(totalE, targetE)}">${fmt1(totalE)}</td>
-                        <td class="${cls(totalP, targetP)}">${fmt1(totalP)} <small>(${persenP}%)</small></td>
-                        <td class="${cls(totalL, targetL)}">${fmt1(totalL)} <small>(${persenL}%)</small></td>
-                        <td class="${cls(totalK, targetK)}">${fmt1(totalK)} <small>(${persenK}%)</small></td>
+                        <td class="${cls(totalE, targetE)}" data-total="energi">${fmt1(totalE)}</td>
+                        <td class="${cls(totalP, targetP)}" data-total="protein">${fmt1(totalP)} <small>(${persenP}%)</small></td>
+                        <td class="${cls(totalL, targetL)}" data-total="lemak">${fmt1(totalL)} <small>(${persenL}%)</small></td>
+                        <td class="${cls(totalK, targetK)}" data-total="karbo">${fmt1(totalK)} <small>(${persenK}%)</small></td>
                         <td></td>
                     </tr>
                     ${(targetE || targetP || targetL || targetK) ? `<tr>
                         <td colspan="4">TARGET</td>
-                        <td>${fmt1(targetE)}</td>
-                        <td>${fmt1(targetP)}</td>
-                        <td>${fmt1(targetL)}</td>
-                        <td>${fmt1(targetK)}</td>
+                        <td data-target="energi">${fmt1(targetE)}</td>
+                        <td data-target="protein">${fmt1(targetP)}</td>
+                        <td data-target="lemak">${fmt1(targetL)}</td>
+                        <td data-target="karbo">${fmt1(targetK)}</td>
                         <td></td>
                     </tr>` : ''}
                 </tfoot>
             </table>
         `;
+        restoreItemsFocus(focusInfo);
     }
 
     function renderPasienSelect() {
