@@ -39,6 +39,7 @@ class DatabaseSeeder extends Seeder
             BahanMakananDbmpSeeder::class,
             BmiKategoriSeeder::class,
             TemplatePorsiSeeder::class,
+            RevisiMakananUmumAgustus2026Seeder::class,
         ]);
     }
 

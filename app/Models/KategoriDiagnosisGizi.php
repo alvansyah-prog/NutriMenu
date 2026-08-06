@@ -13,6 +13,7 @@ class KategoriDiagnosisGizi extends Model
         'energi_kkal_per_kgbb_min' => 'float',
         'energi_kkal_per_kgbb_max' => 'float',
         'protein_min' => 'float',
+        'protein_default' => 'float',
         'protein_max' => 'float',
         'lemak_persen_min' => 'float',
         'lemak_persen_max' => 'float',

@@ -542,6 +542,15 @@
         return isFinite(max) ? (min + max) / 2 : min;
     }
 
+    // Protein acuan (g/kgBB) — pakai kolom protein_default kalau diisi (nilai
+    // rujukan klinis, bisa beda dari sekadar rata-rata min-max, mis. Kanker:
+    // min>1.0, default 1.2, max 1.5), fallback ke titik tengah kalau kosong
+    // (baris lama yang belum punya protein_default).
+    function proteinAcuan(k) {
+        const def = parseFloat(k.protein_default);
+        return isFinite(def) ? def : titikTengah(k.protein_min, k.protein_max);
+    }
+
     function labelBasisBb(basis) {
         return basis === 'ideal' ? 'BB Ideal' : (basis === 'adjusted' ? 'BB Adjusted' : 'BB Aktual');
     }
@@ -575,7 +584,8 @@
         };
 
         const baris = daftar.map(k => {
-            const proteinTeks = k.protein_max ? `${fmt2(k.protein_min)}–${fmt2(k.protein_max)}` : fmt2(k.protein_min);
+            const proteinTeks = (k.protein_max ? `${fmt2(k.protein_min)}–${fmt2(k.protein_max)}` : fmt2(k.protein_min))
+                + (k.protein_default !== null && k.protein_default !== undefined ? ` (default ${fmt2(k.protein_default)})` : '');
             const lemakTeks = k.lemak_persen_max ? `${fmt1(k.lemak_persen_min)}–${fmt1(k.lemak_persen_max)}%` : `${fmt1(k.lemak_persen_min)}%`;
             const energiTeks = rentang(k.energi_kkal_per_kgbb_min, k.energi_kkal_per_kgbb_max, ' kkal/kgBB');
             const karboTeks = rentang(k.karbo_persen_min, k.karbo_persen_max, '%');
@@ -584,10 +594,10 @@
 
             const energiDihitung = (bbTerpilih && k.energi_kkal_per_kgbb_min)
                 ? titikTengah(k.energi_kkal_per_kgbb_min, k.energi_kkal_per_kgbb_max) * bbTerpilih : null;
-            const proteinDihitung = bbTerpilih ? titikTengah(k.protein_min, k.protein_max) * bbTerpilih : null;
+            const proteinDihitung = bbTerpilih ? proteinAcuan(k) * bbTerpilih : null;
 
             return `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(0,0,0,.12);">
-                <b>${k.nama}</b>${k.diet_dasar ? ` <span style="opacity:.7;">(Diet Dasar: ${k.diet_dasar})</span>` : ''}
+                <b>${k.nama}</b>${k.diet_dasar ? ` <span style="opacity:.7;">(Diet Dasar: ${k.diet_dasar})</span>` : ''}${k.rujukan ? ` <span style="opacity:.7;">[${k.rujukan}]</span>` : ''}
                 <div style="font-size:12.5px;margin-top:2px;">
                     ${energiTeks ? `Energi ${energiTeks}` : 'Energi: pakai cara lain (Energi Basal atau manual)'} &middot;
                     Protein ${proteinTeks} g/kgBB &middot; Lemak ${lemakTeks}
@@ -607,7 +617,7 @@
             const k = daftar[0];
             const energiSaran = (bbTerpilih && k.energi_kkal_per_kgbb_min)
                 ? titikTengah(k.energi_kkal_per_kgbb_min, k.energi_kkal_per_kgbb_max) * bbTerpilih : null;
-            const proteinSaran = bbTerpilih ? titikTengah(k.protein_min, k.protein_max) * bbTerpilih : null;
+            const proteinSaran = bbTerpilih ? proteinAcuan(k) * bbTerpilih : null;
             const lemakSaran = titikTengah(k.lemak_persen_min, k.lemak_persen_max);
 
             if (energiSaran !== null && (paksaUpdateProtein || !document.getElementById('f_kalori').value)) {

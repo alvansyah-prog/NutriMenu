@@ -25,6 +25,11 @@ class Bahan extends Model
         return $this->belongsTo(Golongan::class);
     }
 
+    public function tkpiMakanan(): BelongsTo
+    {
+        return $this->belongsTo(TkpiMakanan::class);
+    }
+
     public function cocokUntukWaktu(?int $waktuMakanId): bool
     {
         if (empty($this->waktu_ids)) {

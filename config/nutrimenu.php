@@ -187,6 +187,7 @@ return [
                 ['key' => 'energi_kkal_per_kgbb_min', 'label' => 'Energi (kkal/kgBB) — batas bawah', 'type' => 'number', 'step' => '0.1', 'required' => false],
                 ['key' => 'energi_kkal_per_kgbb_max', 'label' => 'Energi (kkal/kgBB) — batas atas', 'type' => 'number', 'step' => '0.1', 'required' => false, 'hint' => 'Kosongkan kalau nilainya tunggal atau tidak dipakai (mis. energi ditentukan cara lain).'],
                 ['key' => 'protein_min', 'label' => 'Protein (g/kgBB) — batas bawah', 'type' => 'number', 'step' => '0.01', 'required' => true],
+                ['key' => 'protein_default', 'label' => 'Protein (g/kgBB) — default', 'type' => 'number', 'step' => '0.01', 'required' => false, 'hint' => 'Nilai yang disarankan wizard (kalau kosong, wizard pakai titik tengah batas bawah-atas).'],
                 ['key' => 'protein_max', 'label' => 'Protein (g/kgBB) — batas atas', 'type' => 'number', 'step' => '0.01', 'required' => false, 'hint' => 'Kosongkan kalau nilainya tunggal (tidak berupa rentang).'],
                 ['key' => 'lemak_persen_min', 'label' => 'Lemak (%) — batas bawah', 'type' => 'number', 'step' => '1', 'required' => true],
                 ['key' => 'lemak_persen_max', 'label' => 'Lemak (%) — batas atas', 'type' => 'number', 'step' => '1', 'required' => false, 'hint' => 'Kosongkan kalau nilainya tunggal (tidak berupa rentang).'],
@@ -197,10 +198,11 @@ return [
                 ['key' => 'cairan_ml_per_kgbb_min', 'label' => 'Cairan (mL/kgBB) — batas bawah', 'type' => 'number', 'step' => '0.1', 'required' => false],
                 ['key' => 'cairan_ml_per_kgbb_max', 'label' => 'Cairan (mL/kgBB) — batas atas', 'type' => 'number', 'step' => '0.1', 'required' => false, 'hint' => 'Kosongkan kalau "Individual" (tidak ada rumus tetap).'],
                 ['key' => 'diet_dasar', 'label' => 'Diet Dasar', 'type' => 'text', 'required' => false, 'placeholder' => 'mis. Renal HD, Hati, ICU'],
+                ['key' => 'rujukan', 'label' => 'Rujukan', 'type' => 'text', 'required' => false, 'placeholder' => 'mis. ESPEN Cancer, KDIGO/KDOQI'],
                 ['key' => 'catatan', 'label' => 'Catatan', 'type' => 'textarea', 'required' => false, 'placeholder' => 'mis. Karbohidrat mengikuti sisa energi'],
                 ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
             ],
-            'columns' => ['kelompok', 'nama', 'basis_bb', 'protein_min', 'protein_max', 'diet_dasar'],
+            'columns' => ['kelompok', 'nama', 'basis_bb', 'protein_min', 'protein_default', 'protein_max', 'rujukan'],
         ],
 
         'modifikasi-diet' => [

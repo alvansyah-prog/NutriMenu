@@ -77,6 +77,20 @@
         </table>
     </div>
 
+    {{-- Form kecil "tambah bahan lain" per slot, DIDEKLARASIKAN DI LUAR form
+         besar di bawah (HTML tidak boleh ada <form> bersarang di dalam
+         <form> lain — kalau bersarang, browser otomatis menutup form besar
+         lebih awal dan tombol "Simpan Pilihan Bahan" jadi tidak berfungsi).
+         Kontrol yang kelihatan (select/tombol) taruh di dalam checklist lewat
+         atribut form="tambahBahanForm{index}" supaya tetap nyambung ke form
+         ini. --}}
+    @foreach ($bahanPerSlot as $slotIndex => $data)
+        <form id="tambahBahanForm{{ $slotIndex }}" method="POST" action="{{ route('perencanaan.tambah-bahan-lain', $perencanaan) }}" style="display:none;">
+            @csrf
+            <input type="hidden" name="slot_index" value="{{ $slotIndex }}">
+        </form>
+    @endforeach
+
     <form method="POST" action="{{ route('perencanaan.update', $perencanaan) }}">
         @csrf
         @method('PATCH')
@@ -148,6 +162,26 @@
                             </div>
                         @endforeach
                     @endif
+
+                    <div style="margin-top:10px;padding:10px;background:#f7f9f7;border-radius:6px;">
+                        <div style="font-weight:600;font-size:13px;margin-bottom:8px;">+ Tambah bahan lain (cari dari database Bahan/DBKM)</div>
+
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                            <select form="tambahBahanForm{{ $slotIndex }}" name="bahan_id" class="form-control" style="max-width:420px;" required>
+                                <option value="">-- cari nama bahan --</option>
+                                @foreach ($golongans as $golongan)
+                                    @foreach ($golongan->bahans as $b)
+                                        <option value="{{ $b->id }}">{{ $b->nama }} — {{ $golongan->nama }}{{ $golongan->sub ? ' ('.$golongan->sub.')' : '' }}</option>
+                                    @endforeach
+                                @endforeach
+                            </select>
+                            <button form="tambahBahanForm{{ $slotIndex }}" type="submit" class="btn btn-sm">+ Tambah</button>
+                        </div>
+
+                        <div class="form-hint" style="margin-top:6px;">
+                            Langsung tercentang di golongannya sendiri untuk waktu makan ini — berguna kalau bahan itu tersaring dari checklist normal (mis. dibatasi waktu tertentu).
+                        </div>
+                    </div>
                 </div>
             @empty
                 <div class="empty-state">Belum ada porsi apa pun yang terisi di rencana ini.</div>

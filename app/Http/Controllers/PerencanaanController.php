@@ -12,6 +12,7 @@ use App\Models\ModifikasiDiet;
 use App\Models\Pasien;
 use App\Models\Pengaturan;
 use App\Models\Perencanaan;
+use App\Models\Bahan;
 use App\Models\StandarKalori;
 use App\Models\TemplatePorsi;
 use App\Models\WaktuMakan;
@@ -60,9 +61,9 @@ class PerencanaanController extends Controller
 
         $kategoriDiagnosisGizis = KategoriDiagnosisGizi::query()->where('aktif', true)->orderBy('urutan')->get(
             ['id', 'kelompok', 'nama', 'basis_bb', 'energi_kkal_per_kgbb_min', 'energi_kkal_per_kgbb_max',
-                'protein_min', 'protein_max', 'lemak_persen_min', 'lemak_persen_max',
+                'protein_min', 'protein_default', 'protein_max', 'lemak_persen_min', 'lemak_persen_max',
                 'karbo_persen_min', 'karbo_persen_max', 'serat_g_per_hari_min', 'serat_g_per_hari_max',
-                'cairan_ml_per_kgbb_min', 'cairan_ml_per_kgbb_max', 'diet_dasar', 'catatan']
+                'cairan_ml_per_kgbb_min', 'cairan_ml_per_kgbb_max', 'diet_dasar', 'rujukan', 'catatan']
         );
 
         $faktorStres = FaktorStres::query()->where('aktif', true)->orderBy('urutan')->get(
@@ -209,8 +210,38 @@ class PerencanaanController extends Controller
         $bahanPilihan = $perencanaan->bahan_pilihan ?? [];
 
         return view('perencanaan.show', compact(
-            'perencanaan', 'aktual', 'edukasiGrouped', 'edukasiTerpilih', 'bahanPerSlot', 'bahanPilihan'
+            'perencanaan', 'aktual', 'edukasiGrouped', 'edukasiTerpilih', 'bahanPerSlot', 'bahanPilihan', 'golongans'
         ));
+    }
+
+    /**
+     * "Cari bahan lain" — nutrisionis pilih 1 bahan dari database Bahan/DBKM
+     * (di luar yang sudah muncul di checklist normal) untuk langsung
+     * dicentang di golongannya sendiri, untuk slot waktu makan ini. Berguna
+     * kalau bahan itu tersaring dari checklist normal (mis. dibatasi hanya
+     * waktu utama, tapi nutrisionis mau tetap pakai untuk pasien ini).
+     */
+    public function tambahBahanLain(Request $request, Perencanaan $perencanaan): RedirectResponse
+    {
+        $data = $request->validate([
+            'slot_index' => ['required', 'integer', 'min:0'],
+            'bahan_id' => ['required', 'integer', 'exists:bahans,id'],
+        ]);
+
+        $bahan = Bahan::query()->findOrFail($data['bahan_id']);
+        $golongan = $bahan->golongan;
+
+        $bahanPilihan = $perencanaan->bahan_pilihan ?? [];
+        $terpilih = $bahanPilihan[$data['slot_index']][$golongan->id] ?? [];
+        if (! in_array($bahan->id, $terpilih)) {
+            $terpilih[] = $bahan->id;
+        }
+        $bahanPilihan[$data['slot_index']][$golongan->id] = $terpilih;
+
+        $perencanaan->update(['bahan_pilihan' => $bahanPilihan]);
+
+        return redirect()->route('perencanaan.show', $perencanaan)
+            ->with('success', "\"{$bahan->nama}\" ditambahkan ke {$golongan->nama} dan tercentang untuk waktu makan ini.");
     }
 
     public function update(Request $request, Perencanaan $perencanaan): RedirectResponse

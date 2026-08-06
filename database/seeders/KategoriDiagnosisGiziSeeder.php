@@ -7,7 +7,12 @@ use Illuminate\Database\Seeder;
 
 class KategoriDiagnosisGiziSeeder extends Seeder
 {
-    public function run(): void
+    /**
+     * Data lama (per kelompok A-I). Dipertahankan apa adanya — revisi 6
+     * Agustus 2026 ditambahkan berdampingan lewat seedRevisiAgustus2026(),
+     * bukan menggantikan baris-baris ini.
+     */
+    protected function seedLama(): void
     {
         $rows = [
             // kelompok, nama, basis_bb, energi_min, energi_max, protein_min, protein_max, lemak_min, lemak_max, karbo_min, karbo_max, serat_min, serat_max, cairan_min, cairan_max, diet_dasar, catatan
@@ -90,5 +95,88 @@ class KategoriDiagnosisGiziSeeder extends Seeder
                 'aktif' => true,
             ]);
         }
+    }
+
+    /**
+     * Revisi 6 Agustus 2026 — "Tabel final database kebutuhan makronutrien
+     * aplikasi" dari dokter. Ditambahkan BERDAMPINGAN dengan data lama
+     * (bukan pengganti) — lihat 'kelompok' khusus di bawah supaya tidak
+     * bentrok dengan baris lama yang nama diagnosisnya sama persis (mis.
+     * "Gagal jantung", "Hemodialisis", "AKI + CRRT", "Trauma", "Pankreatitis
+     * kronik" — key updateOrCreate ini pakai kombinasi kelompok+nama).
+     *
+     * Kolom Energi & Karbohidrat sengaja dikosongkan — tabel dokter tidak
+     * memberi rentang energi per kgBB, dan Karbohidrat selalu dihitung
+     * wizard sebagai sisa energi (bukan dari kolom ini). Lemak dokter buat
+     * 30% rata untuk semua sebagai penyederhanaan awal (lihat catatan tiap
+     * baris) — akan diubah lagi sesuai pertimbangan klinis nanti.
+     */
+    protected function seedRevisiAgustus2026(): void
+    {
+        $kelompok = 'Revisi 6 Agustus 2026 (ESPEN/ASPEN/KDIGO dkk)';
+        $catatanLemak = 'Lemak 30% bersifat sementara (placeholder penyederhanaan) — akan disesuaikan lagi sesuai pertimbangan klinis.';
+
+        // nama, basis_bb, protein_min, protein_default, protein_max, rujukan, catatan tambahan (selain catatan lemak)
+        $rows = [
+            ['Dewasa sehat/stabil', 'aktual', 0.8, 1.0, 1.0, 'WHO/EFSA', null],
+            ['Lansia sehat', 'aktual', 1.0, 1.1, 1.2, 'ESPEN Geriatrics', null],
+            ['Lansia sakit/malnutrisi', 'aktual', 1.2, 1.2, 1.5, 'ESPEN Geriatrics', null],
+            ['Malnutrisi', 'aktual', 1.2, 1.2, 1.5, 'ESPEN', null],
+            ['Kanker', 'aktual', 1.0, 1.2, 1.5, 'ESPEN Cancer', 'Protein min >1,0 g/kgBB — nilai eksak sesuai tingkat keparahan.'],
+            ['Kanker + malnutrisi/cachexia', 'aktual', 1.2, 1.5, 1.5, 'ESPEN Cancer', null],
+            ['Pascaoperasi mayor', 'aktual', 1.2, 1.2, 1.5, 'ESPEN Surgery', null],
+            ['Trauma', 'aktual', 1.3, 1.5, 2.0, 'ASPEN/SCCM', null],
+            ['Pressure injury/luka tekan', 'aktual', 1.25, 1.5, 1.5, 'EPUAP/NPIAP/PPPIA', null],
+            ['ICU / critical illness', 'aktual', 1.2, 1.3, 1.5, 'ESPEN ICU', 'Protein maks 1,5 g/kgBB dengan catatan khusus sesuai kondisi (lihat rujukan).'],
+            ['Sepsis', 'aktual', 1.2, 1.3, 1.5, 'ESPEN/ASPEN', null],
+            ['DM tipe 2 tanpa CKD', 'aktual', 1.0, 1.0, 1.2, 'ADA', null],
+            ['Obesitas, non-ICU', 'adjusted', 1.0, 1.2, 1.5, 'ESPEN/obesity literature', null],
+            ['MASLD/NAFLD', 'aktual', 1.0, 1.0, 1.2, 'ESPEN/EASL', null],
+            ['PJK / CVD', 'aktual', 1.0, 1.0, 1.2, 'ESC/AHA', null],
+            ['Gagal jantung', 'aktual', 1.1, 1.2, 1.4, 'ESPEN/literatur HF', null],
+            ['PPOK stabil', 'aktual', 1.2, 1.2, 1.5, 'ESPEN', null],
+            ['Sirosis', 'aktual', 1.2, 1.2, 1.5, 'ESPEN Liver', null],
+            ['Sirosis + malnutrisi/sarkopenia', 'aktual', 1.2, 1.5, 1.5, 'ESPEN Liver', null],
+            ['Hepatic encephalopathy', 'aktual', 1.2, 1.2, 1.5, 'ESPEN Liver', null],
+            ['CKD G3–G5 stabil nondialisis', 'aktual', 0.6, 0.8, 0.8, 'KDIGO/KDOQI', 'Protein min 0,6 g/kgBB — naikkan sesuai kondisi bila berisiko katabolik tinggi.'],
+            ['Hemodialisis', 'aktual', 1.0, 1.2, 1.2, 'ESPEN/KDOQI', null],
+            ['Peritoneal dialysis', 'aktual', 1.0, 1.2, 1.3, 'ESPEN/KDOQI', null],
+            ['AKI, tanpa KRT', 'aktual', 1.0, 1.2, 1.3, 'ESPEN Kidney', null],
+            ['AKI + intermittent KRT', 'aktual', 1.3, 1.3, 1.5, 'ESPEN Kidney', null],
+            ['AKI + CRRT', 'aktual', 1.5, 1.5, 1.7, 'ESPEN Kidney', null],
+            ['Pankreatitis akut', 'aktual', 1.2, 1.2, 1.5, 'ESPEN Pancreatitis', null],
+            ['Pankreatitis kronik', 'aktual', 1.0, 1.2, 1.5, 'ESPEN Pancreatitis', null],
+        ];
+
+        foreach ($rows as $i => $r) {
+            [$nama, $basisBb, $proteinMin, $proteinDefault, $proteinMax, $rujukan, $catatanTambahan] = $r;
+
+            KategoriDiagnosisGizi::query()->updateOrCreate([
+                'kelompok' => $kelompok,
+                'nama' => $nama,
+            ], [
+                'basis_bb' => $basisBb,
+                'energi_kkal_per_kgbb_min' => null,
+                'energi_kkal_per_kgbb_max' => null,
+                'protein_min' => $proteinMin,
+                'protein_default' => $proteinDefault,
+                'protein_max' => $proteinMax,
+                'lemak_persen_min' => 30,
+                'lemak_persen_max' => null,
+                'karbo_persen_min' => null,
+                'karbo_persen_max' => null,
+                'diet_dasar' => null,
+                'rujukan' => $rujukan,
+                'catatan' => $catatanTambahan ? "{$catatanTambahan} {$catatanLemak}" : $catatanLemak,
+                'urutan' => 1000 + $i + 1,
+                'aktif' => true,
+            ]);
+        }
+    }
+
+    public function run(): void
+    {
+        $this->seedLama();
+        $this->seedRevisiAgustus2026();
     }
 }
