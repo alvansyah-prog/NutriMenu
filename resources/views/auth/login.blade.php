@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk — NutriMenu</title>
+    <title>Masuk — NutriWIF</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -57,7 +57,7 @@
 <body>
     <div class="login-card" id="loginCard">
         <div class="logo">🥗</div>
-        <div class="brand">NutriMenu</div>
+        <div class="brand">NutriWIF</div>
         <div class="subtitle">Perencanaan Menu Gizi Pasien</div>
 
         @if (session('error'))

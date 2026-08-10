@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'NutriMenu')</title>
+    <title>@yield('title', 'NutriWIF')</title>
     <style>
         :root {
             --hijau: #1e7a4f;
@@ -251,7 +251,7 @@
                 }
             </script>
             <div class="sidebar-brand">
-                🥗 <span class="brand-text">NutriMenu</span>
+                🥗 <span class="brand-text">NutriWIF</span>
                 <button type="button" class="sidebar-toggle" onclick="toggleSidebar()" title="Perkecil/perbesar sidebar">☰</button>
             </div>
             <nav class="nav-group">
@@ -308,7 +308,7 @@
 
         <div class="main">
             <div class="topbar">
-                <h1>@yield('title', 'NutriMenu')</h1>
+                <h1>@yield('title', 'NutriWIF')</h1>
                 <div class="user-box">
                     <span>{{ auth()->user()->name ?? auth()->user()->email }}</span>
                     <a href="{{ route('akun.edit') }}" style="font-size:13.5px;color:var(--hijau-dark);">Akun Saya</a>

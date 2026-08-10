@@ -48,7 +48,7 @@ class DatabaseSeeder extends Seeder
         User::query()->updateOrCreate(
             ['email' => 'admin@nutrimenu.test'],
             [
-                'name' => 'Admin NutriMenu',
+                'name' => 'Admin NutriWIF',
                 'username' => 'admin',
                 'password' => Hash::make('nutrimenu123'),
                 'role_id' => Role::where('nama', 'Admin')->value('id'),
@@ -263,8 +263,8 @@ class DatabaseSeeder extends Seeder
     protected function seedLokasiPraktik(): void
     {
         $rows = [
-            ['nama' => 'RSUA', 'alamat' => 'Jl. ..., Surabaya', 'jadwal' => 'Senin-Jumat 08.00-10.00'],
-            ['nama' => 'RS ...', 'alamat' => 'Jl. ...', 'jadwal' => 'Senin & Selasa'],
+            ['nama' => 'RSUA', 'alamat' => 'Jl. Dharmahusada Indah, Mulyorejo, Surabaya', 'jadwal' => 'Senin-Jumat 08.00-10.00'],
+            ['nama' => 'Waron Hospital', 'alamat' => 'Jl. Kaliwaron No.106, RT.003/RW.02, Mojo, Kec. Gubeng, Surabaya, Jawa Timur 60285', 'jadwal' => 'Senin & Selasa'],
             ['nama' => 'Praktik Mandiri', 'alamat' => 'Jl. Dukuh Setro ..., Surabaya', 'jadwal' => 'Senin-Jumat 18.00-20.30'],
         ];
 

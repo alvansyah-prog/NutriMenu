@@ -149,7 +149,7 @@
 
     <div class="sheet">
         <div class="header">
-            <span class="brand">🥗 NutriMenu</span>
+            <span class="brand">🥗 NutriWIF</span>
             <div class="doc-name">{{ $dokter['nama'] }}</div>
             <div class="doc-sub">{{ $dokter['gelar_sub'] }}</div>
             <div class="tanggal">Saran Makan tanggal {{ $perencanaan->tanggal->translatedFormat('d F Y') }}</div>
