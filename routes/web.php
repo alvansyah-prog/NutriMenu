@@ -44,6 +44,7 @@ Route::middleware('auth')->group(function () {
             Route::patch('/{perencanaan}/kebutuhan', [PerencanaanController::class, 'updateKebutuhan'])->name('update-kebutuhan');
             Route::post('/{perencanaan}/tambah-bahan-lain', [PerencanaanController::class, 'tambahBahanLain'])->name('tambah-bahan-lain');
             Route::get('/{perencanaan}/cetak', [PerencanaanController::class, 'cetak'])->name('cetak');
+            Route::patch('/{perencanaan}/teks-override', [PerencanaanController::class, 'updateTeksOverride'])->name('teks-override');
             Route::delete('/{perencanaan}', [PerencanaanController::class, 'destroy'])->name('destroy');
         });
 

@@ -22,6 +22,7 @@ class Perencanaan extends Model
         'porsi' => 'array',
         'bahan_pilihan' => 'array',
         'bahan_porsi' => 'array',
+        'teks_override' => 'array',
         'edukasi_ids' => 'array',
     ];
 
@@ -81,6 +82,19 @@ class Perencanaan extends Model
         }
 
         return $hasil;
+    }
+
+    /**
+     * Teks manual (hasil ketik ulang dokter langsung di halaman cetak) untuk
+     * satu baris kategori pada satu slot, kalau ada — null berarti belum
+     * pernah di-override, baris itu tetap ditampilkan dari hasil hitung
+     * otomatis (bahan_pilihan/bahan_porsi) seperti biasa.
+     */
+    public function teksOverrideUntuk($slotIndex, $key): ?string
+    {
+        $teks = $this->teks_override[$slotIndex][$key] ?? null;
+
+        return is_string($teks) && $teks !== '' ? $teks : null;
     }
 
     /**

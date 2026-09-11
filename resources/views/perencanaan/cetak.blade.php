@@ -88,6 +88,30 @@
         }
         .kategori-isi { font-size: 13.5px; line-height: 1.5; }
         .kategori-isi.kategori-kosong { font-style: italic; color: #999; }
+        .kategori-isi[contenteditable="true"] {
+            border-radius: 5px;
+            padding: 2px 5px;
+            margin: -2px -5px;
+            cursor: text;
+        }
+        .kategori-isi[contenteditable="true"]:hover { outline: 1px dashed #9db8ab; }
+        .kategori-isi[contenteditable="true"]:focus { outline: 1px solid #1e7a4f; background: #f4f9f6; }
+        .kategori-isi.teks-override { border-left: 3px solid #1e7a4f; padding-left: 8px; }
+        .kategori-isi:empty::before { content: attr(data-placeholder); font-style: italic; color: #999; }
+
+        .auto-baris { font-size: 11.5px; color: #6b7a75; margin-top: 3px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+        .auto-baris b { color: #4c6a5c; font-weight: 600; }
+        .btn-reset-teks {
+            background: none;
+            border: none;
+            color: #1e7a4f;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0;
+            text-decoration: underline;
+            flex-shrink: 0;
+        }
 
         .note-box {
             background: #fdf6e8;
@@ -115,7 +139,7 @@
         .footer .kolom b { display: block; color: #155c3b; margin-bottom: 3px; }
 
         .print-bar { max-width: 800px; margin: 0 auto 10px; text-align: right; }
-        .btn-print {
+        .btn-print, .btn-edit {
             background: #1e7a4f;
             color: #fff;
             border: none;
@@ -123,19 +147,31 @@
             border-radius: 7px;
             cursor: pointer;
             font-size: 14px;
+            display: inline-block;
+            text-decoration: none;
+        }
+        .btn-edit {
+            background: #fff;
+            color: #1e7a4f;
+            border: 1px solid #1e7a4f;
+            margin-right: 8px;
         }
 
         @media print {
             body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .sheet { box-shadow: none; margin: 0; border-radius: 0; max-width: 100%; }
             .print-bar { display: none; }
+            .kategori-isi[contenteditable="true"] { padding: 0; margin: 0; }
+            .kategori-isi.teks-override { border-left: none; padding-left: 0; }
+            .auto-baris { display: none; }
             @page { size: A4; margin: 12mm; }
         }
     </style>
 </head>
 <body>
     <div class="print-bar">
-        <button class="btn-print" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+        <a class="btn-edit" href="{{ route('perencanaan.edit', $perencanaan) }}">✏️ Edit Perencanaan</a>
+        <button class="btn-print" onclick="cetakSetelahTersimpan(this)">🖨️ Cetak / Simpan PDF</button>
     </div>
 
     <div class="sheet">
@@ -265,10 +301,25 @@
                                             ->filter(fn ($b) => $cocokPilihan($index, $entry['golongan']->id, $b->id))
                                             ->map(fn ($b) => $formatBahan($b, $entry['porsi'])))
                                         ->implode(' / ');
+                                    $override = $perencanaan->teksOverrideUntuk($index, 'camilan');
+                                    $tampil = $override ?? $camilanTeks;
                                 @endphp
-                                <div class="kategori-row">
-                                    <span class="chip">Camilan</span>
-                                    <span class="kategori-isi{{ $camilanTeks === '' ? ' kategori-kosong' : '' }}">{{ $camilanTeks !== '' ? $camilanTeks : 'Belum ada bahan makanan yang dipilih' }}</span>
+                                <div class="kategori-row" style="flex-direction:column;">
+                                    <div style="display:flex;gap:12px;align-items:flex-start;">
+                                        <span class="chip">Camilan</span>
+                                        <span
+                                            class="kategori-isi{{ $tampil === '' ? ' kategori-kosong' : '' }}{{ $override !== null ? ' teks-override' : '' }}"
+                                            contenteditable="true"
+                                            data-slot="{{ $index }}"
+                                            data-key="camilan"
+                                            data-placeholder="Belum ada bahan makanan yang dipilih"
+                                            data-auto-teks="{{ $camilanTeks }}"
+                                        >{{ $tampil !== '' ? $tampil : '' }}</span>
+                                    </div>
+                                    <div class="auto-baris no-print" style="{{ $override === null ? 'display:none;' : '' }}">
+                                        <b>Rekomendasi otomatis:</b> <span>{{ $camilanTeks !== '' ? $camilanTeks : 'Belum ada bahan makanan yang dipilih' }}</span>
+                                        <button type="button" class="btn-reset-teks" onclick="resetTeksOverride(this)">↺ Pakai ini</button>
+                                    </div>
                                 </div>
                             @else
                                 @foreach ($porsiSlot as $entry)
@@ -276,10 +327,25 @@
                                         $golongan = $entry['golongan'];
                                         $porsi = $entry['porsi'];
                                         $bahanTeks = $bahanTeksUntukGolongan($golongan, $waktuId, $porsi, $index);
+                                        $override = $perencanaan->teksOverrideUntuk($index, $golongan->id);
+                                        $tampil = $override ?? $bahanTeks;
                                     @endphp
-                                    <div class="kategori-row">
-                                        <span class="chip">{{ $golongan->label_output }}{{ $golongan->sub ? ' — '.$golongan->sub : '' }}</span>
-                                        <span class="kategori-isi{{ $bahanTeks === '' ? ' kategori-kosong' : '' }}">{{ $bahanTeks !== '' ? $bahanTeks : 'Belum ada bahan makanan yang dipilih' }}</span>
+                                    <div class="kategori-row" style="flex-direction:column;">
+                                        <div style="display:flex;gap:12px;align-items:flex-start;">
+                                            <span class="chip">{{ $golongan->label_output }}{{ $golongan->sub ? ' — '.$golongan->sub : '' }}</span>
+                                            <span
+                                                class="kategori-isi{{ $tampil === '' ? ' kategori-kosong' : '' }}{{ $override !== null ? ' teks-override' : '' }}"
+                                                contenteditable="true"
+                                                data-slot="{{ $index }}"
+                                                data-key="{{ $golongan->id }}"
+                                                data-placeholder="Belum ada bahan makanan yang dipilih"
+                                                data-auto-teks="{{ $bahanTeks }}"
+                                            >{{ $tampil !== '' ? $tampil : '' }}</span>
+                                        </div>
+                                        <div class="auto-baris no-print" style="{{ $override === null ? 'display:none;' : '' }}">
+                                            <b>Rekomendasi otomatis:</b> <span>{{ $bahanTeks !== '' ? $bahanTeks : 'Belum ada bahan makanan yang dipilih' }}</span>
+                                            <button type="button" class="btn-reset-teks" onclick="resetTeksOverride(this)">↺ Pakai ini</button>
+                                        </div>
                                     </div>
                                 @endforeach
                             @endif
@@ -321,5 +387,125 @@
             </div>
         @endif
     </div>
+
+    <script>
+        const CSRF_TOKEN = @json(csrf_token());
+        const TEKS_OVERRIDE_URL = @json(route('perencanaan.teks-override', $perencanaan));
+
+        // Simpan otomatis saat dokter selesai mengetik ulang satu baris (blur),
+        // bukan tiap ketukan — supaya tidak spam request tiap huruf. Baris
+        // dikosongkan (select-all + hapus) berarti "kembali ke rekomendasi
+        // otomatis" (lihat PerencanaanController::updateTeksOverride()).
+        document.querySelectorAll('.kategori-isi[contenteditable="true"]').forEach(el => {
+            let teksSaatFokus = el.textContent;
+
+            el.addEventListener('focus', () => {
+                teksSaatFokus = el.textContent;
+            });
+
+            el.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+            });
+
+            el.addEventListener('blur', () => {
+                let teksBaru = el.textContent.trim();
+                if (teksBaru === teksSaatFokus.trim()) return;
+
+                // Dikosongkan total = "kembali ke rekomendasi otomatis" (bukan
+                // benar-benar simpan baris kosong) — konsisten dgn tombol "Pakai ini".
+                if (teksBaru === '') {
+                    teksBaru = el.dataset.autoTeks || '';
+                    el.textContent = teksBaru;
+                }
+
+                simpanTeksOverride(el, teksBaru);
+            });
+        });
+
+        // Promise fetch-nya DISIMPAN di elemen (span._savePromise), bukan cuma
+        // di-.catch() di sini — supaya cetakSetelahTersimpan() di bawah bisa
+        // ikut menunggu (Promise.all) request ini selesai sebelum benar-benar
+        // memanggil window.print(), supaya PDF/kertas yang keluar dijamin sama
+        // persis dengan yang tersimpan di database (bukan race condition).
+        function simpanTeksOverride(span, teksBaru) {
+            const overridden = teksBaru !== span.dataset.autoTeks;
+
+            const promise = fetch(TEKS_OVERRIDE_URL, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': CSRF_TOKEN,
+                },
+                body: JSON.stringify({
+                    slot_index: span.dataset.slot,
+                    key: span.dataset.key,
+                    teks: overridden ? teksBaru : '',
+                }),
+            })
+            .then(res => {
+                if (!res.ok) throw new Error();
+                span.classList.toggle('teks-override', overridden);
+                span.classList.toggle('kategori-kosong', teksBaru === '');
+                const autoBaris = span.closest('.kategori-row').querySelector('.auto-baris');
+                if (autoBaris) autoBaris.style.display = overridden ? '' : 'none';
+            });
+
+            span._savePromise = promise;
+            promise.catch(() => alert('Gagal menyimpan perubahan teks. Periksa koneksi lalu coba lagi.'));
+
+            return promise;
+        }
+
+        // Tombol "↺ Pakai ini" di bawah baris yang sudah diedit manual — kembali
+        // ke rekomendasi otomatis TERKINI (bukan versi lama), sekaligus hapus
+        // override-nya di server supaya konsisten kalau dibuka lagi nanti.
+        function resetTeksOverride(btn) {
+            const span = btn.closest('.kategori-row').querySelector('.kategori-isi');
+            span.textContent = span.dataset.autoTeks || '';
+            simpanTeksOverride(span, span.textContent);
+        }
+
+        // Dipanggil sebelum window.print() (tombol Cetak/Simpan PDF) — pastikan
+        // baris yang lagi diketik ikut ke-blur (memicu simpan), lalu TUNGGU
+        // semua request simpan yang sedang berjalan sampai selesai. Kalau ada
+        // yang gagal, cetak DIBATALKAN — supaya tidak ada kemungkinan yang
+        // dicetak/PDF berbeda dari yang tersimpan di database.
+        async function simpanSemuaSebelumCetak() {
+            const semuaBaris = Array.from(document.querySelectorAll('.kategori-isi[contenteditable="true"]'));
+
+            semuaBaris.forEach(el => {
+                if (document.activeElement === el) el.blur();
+            });
+
+            const pending = semuaBaris.map(el => el._savePromise).filter(Boolean);
+            await Promise.all(pending);
+        }
+
+        async function cetakSetelahTersimpan(btn) {
+            const label = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'Menyimpan...';
+
+            try {
+                await simpanSemuaSebelumCetak();
+                window.print();
+            } catch (e) {
+                alert('Ada perubahan teks yang GAGAL tersimpan ke database. Cetak dibatalkan supaya isi PDF/kertas tidak berbeda dari data tersimpan — periksa koneksi lalu coba lagi.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = label;
+            }
+        }
+
+        // Jaga-jaga kalau dokter langsung Ctrl+P / menu Print browser sesudah
+        // ketik tanpa klik ke tempat lain dulu — paksa blur dulu (memicu
+        // autosave di atas) sebelum dialog cetak benar-benar muncul.
+        window.addEventListener('beforeprint', () => {
+            if (document.activeElement?.matches?.('.kategori-isi[contenteditable="true"]')) {
+                document.activeElement.blur();
+            }
+        });
+    </script>
 </body>
 </html>

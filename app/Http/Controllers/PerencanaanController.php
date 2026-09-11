@@ -399,6 +399,34 @@ class PerencanaanController extends Controller
         ));
     }
 
+    /**
+     * Simpan/hapus override teks manual satu baris kategori di halaman cetak
+     * (dokter mengetik ulang langsung di tempat, lihat catatan migration
+     * teks_override). Teks kosong berarti "hapus override", baris itu balik
+     * ditampilkan otomatis dari bahan_pilihan/bahan_porsi seperti semula.
+     */
+    public function updateTeksOverride(Request $request, Perencanaan $perencanaan): JsonResponse
+    {
+        $data = $request->validate([
+            'slot_index' => ['required', 'integer', 'min:0'],
+            'key' => ['required', 'string', 'max:50'],
+            'teks' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $override = $perencanaan->teks_override ?? [];
+        $teks = trim((string) ($data['teks'] ?? ''));
+
+        if ($teks === '') {
+            unset($override[$data['slot_index']][$data['key']]);
+        } else {
+            $override[$data['slot_index']][$data['key']] = $teks;
+        }
+
+        $perencanaan->update(['teks_override' => $override]);
+
+        return response()->json(['ok' => true]);
+    }
+
     public function destroy(Perencanaan $perencanaan): RedirectResponse
     {
         $perencanaan->delete();
