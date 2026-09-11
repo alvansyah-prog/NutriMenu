@@ -156,14 +156,26 @@
 
         if (item.sumber === 'tkpi') {
             const t = (NM.tkpiMakanans || []).find(x => x.id === item.tkpi_makanan_id);
-            const gram = num(item.gram_dimakan);
-            if (!t || !gram) {
-                return { gram: gram || null, editableGram: true, energi: 0, protein: 0, lemak: 0, karbo: 0 };
+            if (!t) {
+                return { gram: null, editableGram: true, energi: 0, protein: 0, lemak: 0, karbo: 0 };
             }
+
+            // TKPI tidak punya konsep "porsi" seperti Bahan DKBM — kalau item ini
+            // punya data urt_gram (gram utk 1 satuan URT, mis. "1 centong = 100g"),
+            // gram dihitung langsung dari situ. Kalau tidak, tetap input gram manual.
+            const punyaUrt = !!(t.urt_gram && t.urt_satuan);
+            const gram = punyaUrt
+                ? (num(item.urt_dimakan) > 0 ? num(item.urt_dimakan) * t.urt_gram : 0)
+                : num(item.gram_dimakan);
+
+            if (!gram) {
+                return { gram: gram || null, editableGram: !punyaUrt, energi: 0, protein: 0, lemak: 0, karbo: 0 };
+            }
+
             const faktor = gram / 100;
             return {
                 gram,
-                editableGram: true,
+                editableGram: !punyaUrt,
                 energi: faktor * num(t.energi_kkal),
                 protein: faktor * num(t.protein_g),
                 lemak: faktor * num(t.lemak_g),
@@ -294,7 +306,9 @@
 
             let bahanCell;
             const bahanSelected = item.sumber === 'bahan' ? NM.bahans.find(b => b.id === item.bahan_id) : null;
-            const punyaUrt = !!(bahanSelected && bahanSelected.urt_jumlah && bahanSelected.gram);
+            const tkpiSelected = item.sumber === 'tkpi' ? (NM.tkpiMakanans || []).find(t => t.id === item.tkpi_makanan_id) : null;
+            const punyaUrt = !!((bahanSelected && bahanSelected.urt_jumlah && bahanSelected.gram) || (tkpiSelected && tkpiSelected.urt_gram && tkpiSelected.urt_satuan));
+            const urtSatuanLabel = (bahanSelected && bahanSelected.urt_satuan) || (tkpiSelected && tkpiSelected.urt_satuan) || 'URT';
 
             if (item.sumber === 'manual') {
                 bahanCell = `
@@ -325,7 +339,7 @@
             }
 
             const urtCell = punyaUrt
-                ? `<input type="number" step="0.1" min="0" value="${item.urt_dimakan ?? ''}" oninput="onItemInput(${i}, 'urt_dimakan', this.value)" placeholder="${bahanSelected.urt_satuan || 'URT'}">`
+                ? `<input type="number" step="0.1" min="0" value="${item.urt_dimakan ?? ''}" oninput="onItemInput(${i}, 'urt_dimakan', this.value)" placeholder="${urtSatuanLabel}">`
                 : `<span style="opacity:.5;display:block;text-align:center;">&mdash;</span>`;
 
             const gramCell = hasil.editableGram

@@ -40,6 +40,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/', [PerencanaanController::class, 'store'])->name('store');
             Route::get('/{perencanaan}', [PerencanaanController::class, 'show'])->name('show');
             Route::patch('/{perencanaan}', [PerencanaanController::class, 'update'])->name('update');
+            Route::get('/{perencanaan}/ubah', [PerencanaanController::class, 'edit'])->name('edit');
+            Route::patch('/{perencanaan}/kebutuhan', [PerencanaanController::class, 'updateKebutuhan'])->name('update-kebutuhan');
             Route::post('/{perencanaan}/tambah-bahan-lain', [PerencanaanController::class, 'tambahBahanLain'])->name('tambah-bahan-lain');
             Route::get('/{perencanaan}/cetak', [PerencanaanController::class, 'cetak'])->name('cetak');
             Route::delete('/{perencanaan}', [PerencanaanController::class, 'destroy'])->name('destroy');

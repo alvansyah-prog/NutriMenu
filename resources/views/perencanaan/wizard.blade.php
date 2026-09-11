@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Perencanaan Menu')
+@section('title', ($bootstrap['storeMethod'] ?? 'POST') === 'PATCH' ? 'Ubah Perencanaan' : 'Perencanaan Menu')
 
 @section('content')
     <div class="card">
@@ -713,7 +713,7 @@
                 <td style="text-align:left;">${s.nama}</td>
                 <td>${s.jam ?? '-'}</td>
                 <td><input type="number" step="0.01" class="persen-input" value="${s.persen}" oninput="onPersenChange(${i}, this.value)"></td>
-                <td>${fmt1(num(state.kalori) * num(s.persen) / 100)}</td>
+                <td id="kkalSlot${i}">${fmt1(num(state.kalori) * num(s.persen) / 100)}</td>
                 <td><button type="button" class="btn btn-danger btn-sm" onclick="removeSlot(${i})" ${state.slots.length <= 1 ? 'disabled' : ''}>Hapus</button></td>
             </tr>
         `).join('');
@@ -735,8 +735,8 @@
                     <tr>
                         <td style="text-align:left;"><strong>Total</strong></td>
                         <td></td>
-                        <td class="${persenClass}"><strong>${totalPersen.toFixed(2)}% ${persenIcon}</strong></td>
-                        <td><strong>${fmt1(num(state.kalori) * totalPersen / 100)}</strong></td>
+                        <td class="${persenClass}" id="totalPersenCell"><strong>${totalPersen.toFixed(2)}% ${persenIcon}</strong></td>
+                        <td id="totalKkalCell"><strong>${fmt1(num(state.kalori) * totalPersen / 100)}</strong></td>
                         <td></td>
                     </tr>
                 </tfoot>
@@ -774,7 +774,29 @@
         // punya acuan untuk dihitung ulang proporsinya — tapi slot 0% tetap harus kosong.
         bersihkanPorsiSlotNolPersen();
 
-        renderStep2();
+        // Update angka turunan di tempat (BUKAN renderStep2() penuh) — supaya
+        // elemen <input> yang sedang diketik tidak ikut dihancurkan & dibuat
+        // ulang, yang sebelumnya bikin fokus hilang tiap 1 digit diketik.
+        updateStep2Totals();
+    }
+
+    function updateStep2Totals() {
+        const totalPersen = state.slots.reduce((a, s) => a + num(s.persen), 0);
+
+        state.slots.forEach((s, i) => {
+            const cell = document.getElementById(`kkalSlot${i}`);
+            if (cell) cell.textContent = fmt1(num(state.kalori) * num(s.persen) / 100);
+        });
+
+        const persenClass = Math.abs(totalPersen - 100) < 0.05 ? 'txt-green' : 'txt-red';
+        const persenIcon = Math.abs(totalPersen - 100) < 0.05 ? '✓' : '✗';
+        const totalPersenCell = document.getElementById('totalPersenCell');
+        if (totalPersenCell) {
+            totalPersenCell.className = persenClass;
+            totalPersenCell.innerHTML = `<strong>${totalPersen.toFixed(2)}% ${persenIcon}</strong>`;
+        }
+        const totalKkalCell = document.getElementById('totalKkalCell');
+        if (totalKkalCell) totalKkalCell.innerHTML = `<strong>${fmt1(num(state.kalori) * totalPersen / 100)}</strong>`;
     }
 
     function addSlot() {
@@ -1096,39 +1118,6 @@
         `;
     }
 
-    /* ---------- AUTOSAVE DRAFT (localStorage) ---------- */
-    // Supaya kalau sesi ketendang (login dari device lain) di tengah pengisian,
-    // isian yang belum sempat disimpan ke server tidak hilang total.
-    const DRAFT_KEY = 'nutrimenu_draft_perencanaan';
-
-    function saveDraftToStorage() {
-        if (state.step === 1 && document.getElementById('f_kalori')) saveStep1();
-        try {
-            localStorage.setItem(DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), state }));
-        } catch (e) {}
-    }
-
-    function clearDraft() {
-        try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
-    }
-
-    function tryRestoreDraft() {
-        let raw;
-        try { raw = localStorage.getItem(DRAFT_KEY); } catch (e) { raw = null; }
-        if (!raw) return;
-
-        let parsed;
-        try { parsed = JSON.parse(raw); } catch (e) { clearDraft(); return; }
-        if (!parsed || !parsed.state) { clearDraft(); return; }
-
-        const savedAt = parsed.savedAt ? new Date(parsed.savedAt).toLocaleString('id-ID') : 'sebelumnya';
-        if (confirm(`Ditemukan draft Perencanaan yang belum tersimpan (dari ${savedAt}). Lanjutkan draft ini?`)) {
-            Object.assign(state, parsed.state);
-        } else {
-            clearDraft();
-        }
-    }
-
     function submitPerencanaan() {
         if (!state.pasien_id) { alert('Pilih pasien terlebih dahulu.'); return; }
 
@@ -1164,7 +1153,7 @@
         };
 
         fetch(NM.storeUrl, {
-            method: 'POST',
+            method: NM.storeMethod || 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
@@ -1192,14 +1181,11 @@
                 alert(msg);
                 return;
             }
-            clearDraft();
             window.location = data.redirect;
         })
         .catch(() => alert('Terjadi kesalahan jaringan. Coba lagi.'));
     }
 
-    tryRestoreDraft();
     goStep(state.step);
-    setInterval(saveDraftToStorage, 5000);
 </script>
 @endpush

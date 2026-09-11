@@ -89,15 +89,6 @@
         .kategori-isi { font-size: 13.5px; line-height: 1.5; }
         .kategori-isi.kategori-kosong { font-style: italic; color: #999; }
 
-        .ide-masakan {
-            margin-top: 10px;
-            padding-top: 10px;
-            border-top: 1px dashed #dfe7e3;
-            font-size: 12.5px;
-            color: #4c6a5c;
-        }
-        .ide-masakan b { color: #155c3b; }
-
         .note-box {
             background: #fdf6e8;
             border: 1px solid #f0e0b3;
@@ -170,14 +161,6 @@
 
             <div class="stat-row">
                 <div class="stat-mini">
-                    <div class="lbl">Energi</div>
-                    <div class="val">{{ number_format($perencanaan->kalori, 0) }} kkal</div>
-                </div>
-                <div class="stat-mini">
-                    <div class="lbl">Protein</div>
-                    <div class="val">{{ number_format($perencanaan->protein, 1) }} g</div>
-                </div>
-                <div class="stat-mini">
                     <div class="lbl">Air Putih</div>
                     <div class="val">{{ $perencanaan->cairan ?? '-' }}</div>
                 </div>
@@ -226,6 +209,30 @@
 
                     return "{$b->nama} (" . implode('; ', $keterangan) . ')';
                 };
+
+                // Kombinasi bahan (opsional, khusus waktu makan utama — lihat
+                // Perencanaan::bahanPorsiUntuk()): kalau nutrisionis sudah
+                // membagi porsi golongan ini ke beberapa bahan sekaligus,
+                // tampilkan tiap bahan dgn porsinya masing-masing digabung "+"
+                // (kombinasi, bukan pilih salah satu). Kalau belum diisi sama
+                // sekali, perilakunya PERSIS seperti sebelumnya ("/", porsi
+                // penuh per bahan, pilih salah satu) — tidak mengubah data lama.
+                $bahanTeksUntukGolongan = function ($golongan, $waktuId, $porsiPenuh, $slotIndex) use ($perencanaan, $pasienModifikasiDietIds, $cocokPilihan, $formatBahan) {
+                    $eligible = $golongan->bahans
+                        ->filter(fn ($b) => $b->cocokUntukWaktu($waktuId))
+                        ->filter(fn ($b) => $b->cocokUntukModifikasiDiet($pasienModifikasiDietIds))
+                        ->filter(fn ($b) => $cocokPilihan($slotIndex, $golongan->id, $b->id));
+
+                    $splitPorsi = $perencanaan->bahanPorsiUntuk($slotIndex, $golongan->id);
+                    if (!empty($splitPorsi)) {
+                        return $eligible
+                            ->filter(fn ($b) => isset($splitPorsi[$b->id]))
+                            ->map(fn ($b) => $formatBahan($b, $splitPorsi[$b->id]))
+                            ->implode(' + ');
+                    }
+
+                    return $eligible->map(fn ($b) => $formatBahan($b, $porsiPenuh))->implode(' / ');
+                };
             @endphp
 
             @foreach ($perencanaan->slots as $index => $slot)
@@ -240,8 +247,6 @@
                         }
                     }
 
-                    $ide = $ideMasakan->first(fn ($i) => $i->waktu_makan_id === $waktuId)
-                        ?? $ideMasakan->first(fn ($i) => $i->waktu_makan_id === null);
                 @endphp
 
                 @if (count($porsiSlot) > 0)
@@ -270,12 +275,7 @@
                                     @php
                                         $golongan = $entry['golongan'];
                                         $porsi = $entry['porsi'];
-                                        $bahanTeks = $golongan->bahans
-                                            ->filter(fn ($b) => $b->cocokUntukWaktu($waktuId))
-                                            ->filter(fn ($b) => $b->cocokUntukModifikasiDiet($pasienModifikasiDietIds))
-                                            ->filter(fn ($b) => $cocokPilihan($index, $golongan->id, $b->id))
-                                            ->map(fn ($b) => $formatBahan($b, $porsi))
-                                            ->implode(' / ');
+                                        $bahanTeks = $bahanTeksUntukGolongan($golongan, $waktuId, $porsi, $index);
                                     @endphp
                                     <div class="kategori-row">
                                         <span class="chip">{{ $golongan->label_output }}{{ $golongan->sub ? ' — '.$golongan->sub : '' }}</span>
@@ -283,17 +283,13 @@
                                     </div>
                                 @endforeach
                             @endif
-
-                            @if ($ide)
-                                <div class="ide-masakan"><b>Ide masakan:</b> {{ $ide->teks }}</div>
-                            @endif
                         </div>
                     </div>
                 @endif
             @endforeach
 
             <div class="keterangan-kecil">
-                Tanda "/" berarti pilih salah satu — pilihan dalam satu baris bernilai gizi setara.
+                Tanda "/" berarti pilih salah satu (pilihan dalam satu baris bernilai gizi setara). Tanda "+" berarti dikombinasikan sekaligus sesuai porsi yang tertulis pada masing-masing.
             </div>
 
             @if ($edukasiTerpilih->isNotEmpty() || $perencanaan->catatan)

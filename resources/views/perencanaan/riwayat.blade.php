@@ -20,7 +20,7 @@
                         <th>Pasien</th>
                         <th>Diagnosis</th>
                         <th>Kalori</th>
-                        <th style="width:280px;">Aksi</th>
+                        <th style="width:230px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -30,14 +30,15 @@
                             <td>{{ $p->pasien->nama ?? '-' }}</td>
                             <td>{{ $p->pasien->diagnosis ?? '-' }}</td>
                             <td>{{ number_format($p->kalori, 0) }} kkal</td>
-                            <td>
-                                <a href="{{ route('perencanaan.show', $p) }}" class="btn btn-outline btn-sm">Lihat</a>
-                                <a href="{{ route('perencanaan.cetak', $p) }}" target="_blank" class="btn btn-outline btn-sm">Cetak</a>
-                                <a href="{{ route('perencanaan.create', ['from' => $p->id]) }}" class="btn btn-outline btn-sm">Duplikat</a>
+                            <td class="riwayat-aksi">
+                                <a href="{{ route('perencanaan.show', $p) }}" class="btn btn-outline btn-xs">Lihat</a>
+                                <a href="{{ route('perencanaan.edit', $p) }}" class="btn btn-outline btn-xs">Edit</a>
+                                <a href="{{ route('perencanaan.cetak', $p) }}" target="_blank" class="btn btn-outline btn-xs">Cetak</a>
+                                <a href="{{ route('perencanaan.create', ['from' => $p->id]) }}" class="btn btn-outline btn-xs">Duplikat</a>
                                 <form method="POST" action="{{ route('perencanaan.destroy', $p) }}" style="display:inline;" onsubmit="return confirm('Hapus riwayat perencanaan ini?');">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                                    <button type="submit" class="btn btn-danger btn-xs">Hapus</button>
                                 </form>
                             </td>
                         </tr>
@@ -47,3 +48,11 @@
         @endif
     </div>
 @endsection
+
+@push('styles')
+<style>
+    .riwayat-aksi { display: flex; flex-wrap: wrap; gap: 5px; }
+    .riwayat-aksi form { display: inline-flex; }
+    .btn.btn-xs { padding: 3px 8px; font-size: 11.5px; }
+</style>
+@endpush

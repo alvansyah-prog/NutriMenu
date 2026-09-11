@@ -21,6 +21,7 @@ class Perencanaan extends Model
         'slots' => 'array',
         'porsi' => 'array',
         'bahan_pilihan' => 'array',
+        'bahan_porsi' => 'array',
         'edukasi_ids' => 'array',
     ];
 
@@ -49,6 +50,37 @@ class Perencanaan extends Model
         }
 
         return array_map('intval', $level2);
+    }
+
+    /**
+     * Ambil pembagian porsi manual (kombinasi bahan) untuk slot+golongan
+     * tertentu — {bahan_id: porsi}, cuma entri berporsi > 0. Kalau kosong,
+     * berarti golongan+slot ini masih mode "pilih salah satu" (semua bahan
+     * di bahanTerpilihUntuk() dianggap setara, dapat porsi golongan penuh)
+     * — lihat catatan migration bahan_porsi. Aman terhadap format data yang
+     * tidak terduga, sama seperti bahanTerpilihUntuk().
+     */
+    public function bahanPorsiUntuk($slotIndex, $golonganId): array
+    {
+        $level1 = $this->bahan_porsi[$slotIndex] ?? null;
+        if (!is_array($level1)) {
+            return [];
+        }
+
+        $level2 = $level1[$golonganId] ?? null;
+        if (!is_array($level2)) {
+            return [];
+        }
+
+        $hasil = [];
+        foreach ($level2 as $bahanId => $porsi) {
+            $porsi = (float) $porsi;
+            if ($porsi > 0) {
+                $hasil[(int) $bahanId] = $porsi;
+            }
+        }
+
+        return $hasil;
     }
 
     /**

@@ -102,8 +102,39 @@
                                         @case('lemak_persen_max')
                                             {{ $item->$col !== null ? number_format($item->$col, 0).'%' : '-' }}
                                             @break
+                                        @case('lemak_persen')
+                                            {{ $item->lemak_persen_min !== null ? (($item->lemak_persen_max !== null && $item->lemak_persen_max != $item->lemak_persen_min) ? number_format($item->lemak_persen_min, 0).'–'.number_format($item->lemak_persen_max, 0).'%' : number_format($item->lemak_persen_min, 0).'%') : '-' }}
+                                            @break
                                         @case('nilai')
                                             {{ number_format($item->nilai, 2) }}
+                                            @break
+                                        @case('tkpi_gizi')
+                                            @php
+                                                $tkpi = $item->tkpiMakanan;
+                                                $mikro = $tkpi ? collect([
+                                                    'Kalsium' => $tkpi->kalsium_mg !== null ? number_format($tkpi->kalsium_mg, 1).' mg' : null,
+                                                    'Fosfor' => $tkpi->fosfor_mg !== null ? number_format($tkpi->fosfor_mg, 1).' mg' : null,
+                                                    'Besi' => $tkpi->besi_mg !== null ? number_format($tkpi->besi_mg, 1).' mg' : null,
+                                                    'Tembaga' => $tkpi->tembaga_mg !== null ? number_format($tkpi->tembaga_mg, 2).' mg' : null,
+                                                    'Seng' => $tkpi->seng_mg !== null ? number_format($tkpi->seng_mg, 1).' mg' : null,
+                                                    'Retinol' => $tkpi->retinol_mcg !== null ? number_format($tkpi->retinol_mcg, 1).' mcg' : null,
+                                                    'Betakaroten' => $tkpi->betakaroten_mcg !== null ? number_format($tkpi->betakaroten_mcg, 1).' mcg' : null,
+                                                    'Tiamin (B1)' => $tkpi->tiamin_mg !== null ? number_format($tkpi->tiamin_mg, 2).' mg' : null,
+                                                    'Riboflavin (B2)' => $tkpi->riboflavin_mg !== null ? number_format($tkpi->riboflavin_mg, 2).' mg' : null,
+                                                    'Niasin' => $tkpi->niasin_mg !== null ? number_format($tkpi->niasin_mg, 1).' mg' : null,
+                                                    'Vitamin C' => $tkpi->vitamin_c_mg !== null ? number_format($tkpi->vitamin_c_mg, 1).' mg' : null,
+                                                ])->filter() : collect();
+                                            @endphp
+                                            @if (!$tkpi)
+                                                <span class="form-hint">Belum dikaitkan</span>
+                                            @elseif ($mikro->isEmpty())
+                                                <span class="form-hint">{{ $tkpi->nama }} (data vitamin/mineral belum diisi di TKPI)</span>
+                                            @else
+                                                <div style="font-size:12px;max-width:280px;">
+                                                    <div class="form-hint" style="margin-bottom:2px;">{{ $tkpi->nama }} — per 100g:</div>
+                                                    {{ $mikro->map(fn ($v, $k) => "{$k} {$v}")->implode(', ') }}
+                                                </div>
+                                            @endif
                                             @break
                                         @default
                                             {{ $item->$col }}
@@ -161,7 +192,7 @@
 
                             @case('select_nullable')
                                 <select class="form-control" name="{{ $field['key'] }}" id="field_{{ $field['key'] }}">
-                                    <option value="">Semua Waktu Makan</option>
+                                    <option value="">{{ $field['placeholder'] ?? '-- tidak ada --' }}</option>
                                     @foreach ($options[$field['key']] ?? [] as $opt)
                                         <option value="{{ $opt['value'] }}">{{ $opt['label'] }}</option>
                                     @endforeach

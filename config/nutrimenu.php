@@ -5,7 +5,6 @@ use App\Models\BahanMakananUmum;
 use App\Models\Edukasi;
 use App\Models\FaktorStres;
 use App\Models\Golongan;
-use App\Models\IdeMasakan;
 use App\Models\KategoriDiagnosisGizi;
 use App\Models\ModifikasiDiet;
 use App\Models\StandarKalori;
@@ -49,7 +48,7 @@ return [
             'label' => 'Bahan Makanan',
             'model' => Bahan::class,
             'order_by' => 'urutan',
-            'with' => ['golongan'],
+            'with' => ['golongan', 'tkpiMakanan'],
             'fields' => [
                 ['key' => 'golongan_id', 'label' => 'Golongan', 'type' => 'select', 'required' => true],
                 ['key' => 'nama', 'label' => 'Nama Bahan', 'type' => 'text', 'required' => true],
@@ -58,11 +57,12 @@ return [
                 ['key' => 'urt_satuan', 'label' => 'Satuan URT', 'type' => 'text', 'required' => false, 'placeholder' => 'mis. sendok makan, potong sedang'],
                 ['key' => 'natrium_mg', 'label' => 'Natrium (mg) / porsi', 'type' => 'number', 'step' => '0.1', 'required' => false, 'hint' => 'Opsional — isi kalau datanya ada, dipakai sebagai rujukan saat memilih bahan untuk pasien Rendah Natrium/Hipertensi.'],
                 ['key' => 'kalium_mg', 'label' => 'Kalium (mg) / porsi', 'type' => 'number', 'step' => '0.1', 'required' => false, 'hint' => 'Opsional — dipakai sebagai rujukan untuk pasien Rendah Kalium (mis. Gagal Ginjal).'],
+                ['key' => 'tkpi_makanan_id', 'label' => 'Data Gizi Lengkap (TKPI)', 'type' => 'select_nullable', 'required' => false, 'placeholder' => '-- tidak dikaitkan --', 'hint' => 'Opsional — kaitkan ke data TKPI untuk menampilkan vitamin & mineral lengkap (Kalsium, Zat Besi, Vitamin C, dst) di tabel. Boleh dikaitkan bertahap, tidak harus semua bahan sekaligus.'],
                 ['key' => 'waktu_ids', 'label' => 'Khusus Waktu Makan', 'type' => 'multiselect', 'required' => false, 'hint' => 'Kosongkan = cocok untuk semua waktu makan'],
                 ['key' => 'modifikasi_diet_larangan_ids', 'label' => 'Tidak Cocok untuk Modifikasi Diet', 'type' => 'multiselect', 'required' => false, 'hint' => 'Centang Modifikasi Diet yang HARUS menghindari bahan ini (mis. ikan asin dicentang "Rendah Natrium"). Kosongkan = cocok untuk semua kondisi.'],
                 ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
             ],
-            'columns' => ['nama', 'golongan', 'gram', 'urt', 'natrium_mg', 'kalium_mg'],
+            'columns' => ['nama', 'golongan', 'gram', 'urt', 'natrium_mg', 'kalium_mg', 'tkpi_gizi'],
         ],
 
         'bahan-makanan-umum' => [
@@ -87,6 +87,8 @@ return [
                 ['key' => 'nama', 'label' => 'Nama Bahan', 'type' => 'text', 'required' => true],
                 ['key' => 'kategori', 'label' => 'Kategori', 'type' => 'datalist', 'required' => false, 'placeholder' => 'mis. Serealia, Buah, Ikan/Kerang/Udang'],
                 ['key' => 'bdd_persen', 'label' => 'BDD (%) — Berat Dapat Dimakan', 'type' => 'number', 'step' => '1', 'required' => false],
+                ['key' => 'urt_satuan', 'label' => 'Satuan URT', 'type' => 'text', 'required' => false, 'placeholder' => 'mis. centong, sendok makan, gelas', 'hint' => 'Opsional — isi bersama "Gram per 1 URT" supaya di Food Recall bisa dicatat pakai URT (mis. "1 centong nasi"), bukan cuma gram langsung.'],
+                ['key' => 'urt_gram', 'label' => 'Gram per 1 URT', 'type' => 'number', 'step' => '0.1', 'required' => false, 'placeholder' => 'mis. 100', 'hint' => 'Berat (gram) untuk 1 satuan URT di atas, mis. 1 centong nasi = 100 gram.'],
                 ['key' => 'sumber_pustaka', 'label' => 'Sumber Pustaka', 'type' => 'text', 'required' => false, 'placeholder' => 'mis. DABM-1964, KZGM-2001'],
                 ['key' => 'energi_kkal', 'label' => 'Energi (kkal) / 100g', 'type' => 'number', 'step' => '0.1', 'required' => false],
                 ['key' => 'protein_g', 'label' => 'Protein (g) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
@@ -111,7 +113,7 @@ return [
                 ['key' => 'vitamin_c_mg', 'label' => 'Vitamin C (mg) / 100g', 'type' => 'number', 'step' => '0.01', 'required' => false],
                 ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
             ],
-            'columns' => ['kode', 'nama', 'kategori', 'energi_kkal', 'protein_g', 'lemak_g', 'karbohidrat_g'],
+            'columns' => ['kode', 'nama', 'kategori', 'energi_kkal', 'protein_g', 'lemak_g', 'karbohidrat_g', 'urt_satuan'],
         ],
 
         'waktu-makan' => [
@@ -159,19 +161,6 @@ return [
             'columns' => ['kelompok', 'teks'],
         ],
 
-        'ide-masakan' => [
-            'label' => 'Ide Masakan',
-            'model' => IdeMasakan::class,
-            'order_by' => 'urutan',
-            'with' => ['waktuMakan'],
-            'fields' => [
-                ['key' => 'waktu_makan_id', 'label' => 'Waktu Makan', 'type' => 'select_nullable', 'required' => false, 'hint' => 'Kosongkan jika berlaku untuk semua waktu makan'],
-                ['key' => 'teks', 'label' => 'Ide Masakan', 'type' => 'textarea', 'required' => true],
-                ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
-            ],
-            'columns' => ['waktu_makan', 'teks'],
-        ],
-
         'kategori-diagnosis-gizi' => [
             'label' => 'Kategori Diagnosis Gizi',
             'model' => KategoriDiagnosisGizi::class,
@@ -202,7 +191,7 @@ return [
                 ['key' => 'catatan', 'label' => 'Catatan', 'type' => 'textarea', 'required' => false, 'placeholder' => 'mis. Karbohidrat mengikuti sisa energi'],
                 ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
             ],
-            'columns' => ['kelompok', 'nama', 'basis_bb', 'protein_min', 'protein_default', 'protein_max', 'rujukan'],
+            'columns' => ['kelompok', 'nama', 'basis_bb', 'protein_min', 'protein_default', 'protein_max', 'lemak_persen', 'rujukan'],
         ],
 
         'modifikasi-diet' => [

@@ -82,31 +82,53 @@ class Bahan extends Model
         $bulat = (int) floor($nilai + 1e-9);
         $sisa = round($nilai - $bulat, 2);
 
-        // Catatan: sengaja berupa daftar pasangan, BUKAN array asosiatif dengan
-        // kunci float — PHP memotong kunci array float menjadi int (0.25/0.33/0.5/...
-        // semua menjadi kunci 0), sehingga entri saling menimpa.
+        // Tidak ada takaran "0,38 buah" di dapur — sisa pecahan SELALU
+        // dibulatkan ke pecahan URT terdekat yang lazim dipakai (bukan cuma
+        // diterima kalau persis/nyaris sama seperti sebelumnya, yang
+        // sebelumnya membuat nilai ganjil mis. 0.375 lolos apa adanya jadi
+        // "0,38"). Catatan: sengaja berupa daftar pasangan, BUKAN array
+        // asosiatif dengan kunci float — PHP memotong kunci array float jadi
+        // int (0.25/0.33/0.5/... semua menjadi kunci 0), entri saling menimpa.
         $pecahanList = [
+            [0.0, ''],
             [0.25, '¼'],
             [0.33, '⅓'],
             [0.5, '½'],
             [0.67, '⅔'],
             [0.75, '¾'],
+            [1.0, ''], // dibulatkan naik ke bilangan bulat berikutnya
         ];
 
-        $simbol = null;
-        foreach ($pecahanList as [$nilaiPecahan, $lambang]) {
-            if (abs($sisa - $nilaiPecahan) < 0.02) {
-                $simbol = $lambang;
-                break;
+        $terdekat = $pecahanList[0];
+        $selisihTerkecil = abs($sisa - $terdekat[0]);
+        foreach ($pecahanList as $pasangan) {
+            $selisih = abs($sisa - $pasangan[0]);
+            // "<=" (bukan "<") supaya kalau seri (mis. sisa 0.125 persis di
+            // tengah antara 0 dan ¼), dibulatkan ke ATAS — URT "0 buah" untuk
+            // porsi yang sebenarnya tidak nol terasa aneh dibanding "¼ buah".
+            if ($selisih <= $selisihTerkecil) {
+                $selisihTerkecil = $selisih;
+                $terdekat = $pasangan;
             }
         }
 
-        if ($simbol === null) {
-            if (abs($sisa) < 0.02) {
-                return (string) $bulat;
-            }
+        [$nilaiTerdekat, $simbol] = $terdekat;
 
-            return rtrim(rtrim(number_format($nilai, 2, ',', ''), '0'), ',');
+        // "¼ buah" dianggap tidak praktis dipotong (keputusan dr. Widati) —
+        // kalau pecahan terdekatnya jatuh ke seperempat, naikkan ke setengah,
+        // BUKAN dibiarkan seperti pecahan lain (⅓/½/⅔/¾ tetap apa adanya).
+        if ($nilaiTerdekat === 0.25) {
+            $nilaiTerdekat = 0.5;
+            $simbol = '½';
+        }
+
+        if ($nilaiTerdekat >= 1.0) {
+            $bulat += 1;
+            $simbol = '';
+        }
+
+        if ($simbol === '') {
+            return (string) max($bulat, 0);
         }
 
         return $bulat > 0 ? "{$bulat}{$simbol}" : $simbol;

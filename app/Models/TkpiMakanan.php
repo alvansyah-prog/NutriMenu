@@ -30,6 +30,7 @@ class TkpiMakanan extends Model
         'riboflavin_mg' => 'float',
         'niasin_mg' => 'float',
         'vitamin_c_mg' => 'float',
+        'urt_gram' => 'float',
         'bdd_persen' => 'integer',
         'urutan' => 'integer',
         'aktif' => 'boolean',

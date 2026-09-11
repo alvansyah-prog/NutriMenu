@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\Bahan;
 use App\Models\Edukasi;
 use App\Models\Golongan;
-use App\Models\IdeMasakan;
 use App\Models\LokasiPraktik;
 use App\Models\Pengaturan;
 use App\Models\Role;
@@ -25,7 +24,6 @@ class DatabaseSeeder extends Seeder
         $this->seedBahan($golongan, $waktu);
         $this->seedStandarKalori();
         $this->seedEdukasi();
-        $this->seedIdeMasakan($waktu);
         $this->seedLokasiPraktik();
         $this->seedPengaturan();
 
@@ -238,24 +236,6 @@ class DatabaseSeeder extends Seeder
             Edukasi::query()->updateOrCreate(
                 ['kelompok' => $row['kelompok'], 'teks' => $row['teks']],
                 array_merge($row, ['urutan' => $i + 1, 'aktif' => true])
-            );
-        }
-    }
-
-    protected function seedIdeMasakan(array $w): void
-    {
-        $rows = [
-            ['waktu' => 'pagi', 'teks' => 'Nasi + Pepes ikan kembung + Tumis hati ayam + Sayur daun kelor + Jeruk'],
-            ['waktu' => 'sel_pagi', 'teks' => 'Bubur oatmeal + Alpukat'],
-            ['waktu' => 'siang', 'teks' => 'Bihun ayam sawi + Empal daging + Apel'],
-            ['waktu' => 'sel_sore', 'teks' => 'Es kacang hijau'],
-            ['waktu' => 'malam', 'teks' => 'Nasi + Tumis teri nasi + Telur orak-arik + Sayur daun katuk + Semangka'],
-        ];
-
-        foreach ($rows as $i => $row) {
-            IdeMasakan::query()->updateOrCreate(
-                ['waktu_makan_id' => $w[$row['waktu']]->id, 'teks' => $row['teks']],
-                ['waktu_makan_id' => $w[$row['waktu']]->id, 'teks' => $row['teks'], 'urutan' => $i + 1, 'aktif' => true]
             );
         }
     }

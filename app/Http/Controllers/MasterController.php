@@ -6,6 +6,7 @@ use App\Models\Bahan;
 use App\Models\Edukasi;
 use App\Models\Golongan;
 use App\Models\ModifikasiDiet;
+use App\Models\TkpiMakanan;
 use App\Models\WaktuMakan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -190,6 +191,8 @@ class MasterController extends Controller
                 ->map(fn ($b) => ['value' => $b->id, 'label' => $b->nama.($b->golongan ? ' — '.$b->golongan->nama_lengkap : '')])->all(),
             'waktu_makan_id', 'waktu_ids' => WaktuMakan::query()->orderBy('urutan')->get()
                 ->map(fn ($w) => ['value' => $w->id, 'label' => $w->nama])->all(),
+            'tkpi_makanan_id' => TkpiMakanan::query()->where('aktif', true)->orderBy('nama')->get()
+                ->map(fn ($t) => ['value' => $t->id, 'label' => $t->kode.' — '.$t->nama])->all(),
             'modifikasi_diet_larangan_ids' => ModifikasiDiet::query()->where('aktif', true)->orderBy('urutan')->get()
                 ->map(fn ($m) => ['value' => $m->id, 'label' => $m->nama])->all(),
             'kelompok' => Edukasi::query()->select('kelompok')->distinct()->orderBy('kelompok')

@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Edukasi;
 use App\Models\FaktorStres;
 use App\Models\Golongan;
-use App\Models\IdeMasakan;
 use App\Models\KategoriDiagnosisGizi;
 use App\Models\LokasiPraktik;
 use App\Models\ModifikasiDiet;
@@ -24,6 +23,63 @@ use Illuminate\View\View;
 class PerencanaanController extends Controller
 {
     public function create(Request $request): View
+    {
+        $prefill = null;
+        if ($request->filled('from')) {
+            $sumber = Perencanaan::query()->find($request->integer('from'));
+            if ($sumber) {
+                $prefill = $this->prefillDari($sumber);
+            }
+        }
+
+        $bootstrap = $this->bootstrapWizard($request, $prefill);
+        $bootstrap['storeUrl'] = route('perencanaan.store');
+        $bootstrap['storeMethod'] = 'POST';
+
+        return view('perencanaan.wizard', compact('bootstrap'));
+    }
+
+    /**
+     * Buka kembali wizard langkah 1-3 untuk perencanaan yang SUDAH tersimpan
+     * (dari Riwayat), supaya kalori/pembagian/distribusi porsi bisa direvisi
+     * meski sudah pernah dicetak — simpan akan menimpa record yang sama
+     * lewat updateKebutuhan(), bukan membuat perencanaan baru.
+     */
+    public function edit(Request $request, Perencanaan $perencanaan): View
+    {
+        $bootstrap = $this->bootstrapWizard($request, $this->prefillDari($perencanaan));
+        $bootstrap['preselectPasienId'] = $perencanaan->pasien_id;
+        $bootstrap['today'] = $perencanaan->tanggal->format('Y-m-d');
+        $bootstrap['storeUrl'] = route('perencanaan.update-kebutuhan', $perencanaan);
+        $bootstrap['storeMethod'] = 'PATCH';
+
+        return view('perencanaan.wizard', compact('bootstrap'));
+    }
+
+    private function prefillDari(Perencanaan $sumber): array
+    {
+        return [
+            'pasien_id' => $sumber->pasien_id,
+            'kalori' => $sumber->kalori,
+            'protein' => $sumber->protein,
+            'lemak' => $sumber->lemak,
+            'karbo' => $sumber->karbo,
+            'bb_acuan_manual' => $sumber->bb_acuan_manual,
+            'bb_acuan_sumber' => $sumber->bb_acuan_sumber,
+            'energi_manual_kkal_per_kgbb' => $sumber->energi_manual_kkal_per_kgbb,
+            'energi_sumber' => $sumber->energi_sumber,
+            'energi_metode' => $sumber->energi_metode,
+            'protein_sumber' => $sumber->protein_sumber,
+            'protein_manual_g_per_kgbb' => $sumber->protein_manual_g_per_kgbb,
+            'protein_manual_bb_basis' => $sumber->protein_manual_bb_basis,
+            'macro_priority' => $sumber->macro_priority,
+            'cairan' => $sumber->cairan,
+            'slots' => $sumber->slots,
+            'porsi' => $sumber->porsi,
+        ];
+    }
+
+    private function bootstrapWizard(Request $request, ?array $prefill): array
     {
         $pasiens = Pasien::query()->with(['kategoriDiagnosisGizis', 'modifikasiDiets'])->orderBy('nama')->get()->map(function (Pasien $p) {
             return [
@@ -74,33 +130,7 @@ class PerencanaanController extends Controller
             ['id', 'nama', 'makanan_pokok', 'protein_hewani', 'protein_nabati', 'sayuran', 'buah', 'lemak', 'keterangan']
         );
 
-        $prefill = null;
-        if ($request->filled('from')) {
-            $sumber = Perencanaan::query()->find($request->integer('from'));
-            if ($sumber) {
-                $prefill = [
-                    'pasien_id' => $sumber->pasien_id,
-                    'kalori' => $sumber->kalori,
-                    'protein' => $sumber->protein,
-                    'lemak' => $sumber->lemak,
-                    'karbo' => $sumber->karbo,
-                    'bb_acuan_manual' => $sumber->bb_acuan_manual,
-                    'bb_acuan_sumber' => $sumber->bb_acuan_sumber,
-                    'energi_manual_kkal_per_kgbb' => $sumber->energi_manual_kkal_per_kgbb,
-                    'energi_sumber' => $sumber->energi_sumber,
-                    'energi_metode' => $sumber->energi_metode,
-                    'protein_sumber' => $sumber->protein_sumber,
-                    'protein_manual_g_per_kgbb' => $sumber->protein_manual_g_per_kgbb,
-                    'protein_manual_bb_basis' => $sumber->protein_manual_bb_basis,
-                    'macro_priority' => $sumber->macro_priority,
-                    'cairan' => $sumber->cairan,
-                    'slots' => $sumber->slots,
-                    'porsi' => $sumber->porsi,
-                ];
-            }
-        }
-
-        $bootstrap = [
+        return [
             'pasiens' => $pasiens,
             'standarKaloris' => $standarKaloris,
             'waktuMakans' => $waktuMakans,
@@ -113,10 +143,7 @@ class PerencanaanController extends Controller
             'today' => now()->format('Y-m-d'),
             'preselectPasienId' => $request->filled('pasien_id') ? $request->integer('pasien_id') : null,
             'prefill' => $prefill,
-            'storeUrl' => route('perencanaan.store'),
         ];
-
-        return view('perencanaan.wizard', compact('bootstrap'));
     }
 
     public function store(Request $request): JsonResponse
@@ -151,6 +178,51 @@ class PerencanaanController extends Controller
         $perencanaan->seedBahanPilihanDariMasterUmum();
 
         $request->session()->flash('success', 'Perencanaan berhasil disimpan.');
+
+        return response()->json([
+            'redirect' => route('perencanaan.show', $perencanaan),
+        ]);
+    }
+
+    /**
+     * Simpan revisi langkah 1-3 (Kebutuhan Gizi/Pembagian Kalori/Distribusi
+     * Porsi) ke perencanaan yang SUDAH ada (dibuka lewat edit(), biasanya
+     * dari Riwayat) — menimpa record yang sama, bukan bikin baru. bahan_pilihan
+     * & bahan_porsi SENGAJA tidak disentuh di sini supaya pilihan bahan yang
+     * sudah diisi manual dokter di halaman Hasil Perencanaan tetap ada;
+     * kombinasi slot+golongan yang porsinya jadi 0 otomatis tidak tampil lagi
+     * (lihat PerencanaanController::show()), tanpa perlu dibersihkan manual.
+     */
+    public function updateKebutuhan(Request $request, Perencanaan $perencanaan): JsonResponse
+    {
+        $data = $request->validate([
+            'pasien_id' => ['required', 'integer', 'exists:pasiens,id'],
+            'tanggal' => ['required', 'date'],
+            'kalori' => ['required', 'numeric', 'min:0'],
+            'protein' => ['required', 'numeric', 'min:0'],
+            'lemak' => ['required', 'numeric', 'min:0'],
+            'karbo' => ['required', 'numeric', 'min:0'],
+            'bb_acuan_manual' => ['nullable', 'numeric', 'min:0'],
+            'bb_acuan_sumber' => ['nullable', 'in:otomatis,manual'],
+            'energi_manual_kkal_per_kgbb' => ['nullable', 'numeric', 'min:0'],
+            'energi_sumber' => ['nullable', 'in:otomatis,manual'],
+            'energi_metode' => ['nullable', 'in:standar,manual_kkal_kgbb,basal_stres,diagnosis'],
+            'protein_sumber' => ['nullable', 'in:otomatis,manual,manual_gkgbb'],
+            'protein_manual_g_per_kgbb' => ['nullable', 'numeric', 'min:0'],
+            'protein_manual_bb_basis' => ['nullable', 'in:aktual,ideal,adjusted'],
+            'macro_priority' => ['nullable', 'in:lemak,karbo'],
+            'cairan' => ['nullable', 'string', 'max:255'],
+            'slots' => ['required', 'array', 'min:1'],
+            'slots.*.waktu_makan_id' => ['nullable', 'integer'],
+            'slots.*.nama' => ['required', 'string'],
+            'slots.*.jam' => ['nullable', 'string'],
+            'slots.*.persen' => ['required', 'numeric', 'min:0'],
+            'porsi' => ['required', 'array'],
+        ]);
+
+        $perencanaan->update($data);
+
+        $request->session()->flash('success', 'Perencanaan berhasil diperbarui.');
 
         return response()->json([
             'redirect' => route('perencanaan.show', $perencanaan),
@@ -199,7 +271,7 @@ class PerencanaanController extends Controller
                     ->filter(fn ($b) => $b->cocokUntukModifikasiDiet($pasienModifikasiDietIds))
                     ->values();
 
-                $golonganDiSlot[] = ['golongan' => $golongan, 'bahans' => $bahansEligible];
+                $golonganDiSlot[] = ['golongan' => $golongan, 'bahans' => $bahansEligible, 'porsi' => $jumlahPorsi];
             }
 
             if (!empty($golonganDiSlot)) {
@@ -208,9 +280,10 @@ class PerencanaanController extends Controller
         }
 
         $bahanPilihan = $perencanaan->bahan_pilihan ?? [];
+        $bahanPorsi = $perencanaan->bahan_porsi ?? [];
 
         return view('perencanaan.show', compact(
-            'perencanaan', 'aktual', 'edukasiGrouped', 'edukasiTerpilih', 'bahanPerSlot', 'bahanPilihan', 'golongans'
+            'perencanaan', 'aktual', 'edukasiGrouped', 'edukasiTerpilih', 'bahanPerSlot', 'bahanPilihan', 'bahanPorsi', 'golongans'
         ));
     }
 
@@ -221,24 +294,50 @@ class PerencanaanController extends Controller
      * kalau bahan itu tersaring dari checklist normal (mis. dibatasi hanya
      * waktu utama, tapi nutrisionis mau tetap pakai untuk pasien ini).
      */
-    public function tambahBahanLain(Request $request, Perencanaan $perencanaan): RedirectResponse
+    public function tambahBahanLain(Request $request, Perencanaan $perencanaan): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
             'slot_index' => ['required', 'integer', 'min:0'],
             'bahan_id' => ['required', 'integer', 'exists:bahans,id'],
         ]);
 
-        $bahan = Bahan::query()->findOrFail($data['bahan_id']);
+        $bahan = Bahan::query()->with('golongan')->findOrFail($data['bahan_id']);
         $golongan = $bahan->golongan;
 
         $bahanPilihan = $perencanaan->bahan_pilihan ?? [];
         $terpilih = $bahanPilihan[$data['slot_index']][$golongan->id] ?? [];
-        if (! in_array($bahan->id, $terpilih)) {
+        $sudahAda = in_array($bahan->id, $terpilih);
+        if (! $sudahAda) {
             $terpilih[] = $bahan->id;
         }
         $bahanPilihan[$data['slot_index']][$golongan->id] = $terpilih;
 
         $perencanaan->update(['bahan_pilihan' => $bahanPilihan]);
+
+        // Dipanggil lewat fetch() dari show.blade.php (bukan submit form biasa)
+        // supaya checklist bahan yang sedang diketik/dicentang di form besar
+        // TIDAK ikut hilang gara-gara reload halaman penuh — lihat catatan di
+        // submitTambahBahan() pada view.
+        if ($request->wantsJson()) {
+            return response()->json([
+                'slot_index' => (int) $data['slot_index'],
+                'sudah_ada' => $sudahAda,
+                'bahan' => [
+                    'id' => $bahan->id,
+                    'nama' => $bahan->nama,
+                    'natrium_mg' => $bahan->natrium_mg,
+                    'kalium_mg' => $bahan->kalium_mg,
+                ],
+                'golongan' => [
+                    'id' => $golongan->id,
+                    'nama' => $golongan->nama_lengkap,
+                    'energi' => $golongan->energi,
+                    'protein' => $golongan->protein,
+                    'lemak' => $golongan->lemak,
+                    'karbo' => $golongan->karbo,
+                ],
+            ]);
+        }
 
         return redirect()->route('perencanaan.show', $perencanaan)
             ->with('success', "\"{$bahan->nama}\" ditambahkan ke {$golongan->nama} dan tercentang untuk waktu makan ini.");
@@ -254,12 +353,20 @@ class PerencanaanController extends Controller
             'bahan_pilihan.*' => ['array'],
             'bahan_pilihan.*.*' => ['array'],
             'bahan_pilihan.*.*.*' => ['integer', 'exists:bahans,id'],
+            // Kombinasi bahan (opsional) — {slot: {golongan_id: {bahan_id: porsi}}}.
+            // Kalau kosong utk suatu golongan+slot, tetap mode "pilih salah satu"
+            // seperti sebelumnya (lihat Perencanaan::bahanPorsiUntuk()).
+            'bahan_porsi' => ['nullable', 'array'],
+            'bahan_porsi.*' => ['array'],
+            'bahan_porsi.*.*' => ['array'],
+            'bahan_porsi.*.*.*' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $perencanaan->update([
             'catatan' => $data['catatan'] ?? null,
             'edukasi_ids' => $data['edukasi_ids'] ?? [],
             'bahan_pilihan' => $data['bahan_pilihan'] ?? [],
+            'bahan_porsi' => $data['bahan_porsi'] ?? [],
         ]);
 
         return back()->with('success', 'Perencanaan berhasil disimpan.');
@@ -275,8 +382,6 @@ class PerencanaanController extends Controller
             $q->where('aktif', true)->orderBy('urutan');
         }])->orderBy('urutan')->get()->keyBy('id');
 
-        $ideMasakan = IdeMasakan::query()->where('aktif', true)->orderBy('urutan')->get();
-
         $edukasiTerpilih = Edukasi::query()->whereIn('id', $perencanaan->edukasi_ids ?? [])->orderBy('urutan')->get();
 
         $lokasiPraktiks = LokasiPraktik::query()->where('aktif', true)->orderBy('urutan')->get();
@@ -289,7 +394,7 @@ class PerencanaanController extends Controller
         ];
 
         return view('perencanaan.cetak', compact(
-            'perencanaan', 'aktual', 'golongans', 'ideMasakan', 'edukasiTerpilih', 'lokasiPraktiks', 'waktuMakans', 'dokter',
+            'perencanaan', 'aktual', 'golongans', 'edukasiTerpilih', 'lokasiPraktiks', 'waktuMakans', 'dokter',
             'pasienModifikasiDietIds'
         ));
     }

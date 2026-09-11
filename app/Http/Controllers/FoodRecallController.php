@@ -57,7 +57,7 @@ class FoodRecallController extends Controller
         // gizi lengkap boleh dipilih (lihat catatan pemisahan konsep di
         // PerencanaanController). Masih akan kosong sampai data TKPI diimpor.
         $tkpiMakanans = TkpiMakanan::query()->where('aktif', true)->orderBy('nama')->get(
-            ['id', 'kode', 'nama', 'kategori', 'energi_kkal', 'protein_g', 'lemak_g', 'karbohidrat_g']
+            ['id', 'kode', 'nama', 'kategori', 'energi_kkal', 'protein_g', 'lemak_g', 'karbohidrat_g', 'urt_satuan', 'urt_gram']
         );
 
         $bootstrap = [
