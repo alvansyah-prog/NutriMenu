@@ -65,6 +65,7 @@
                                             @break
                                         @case('natrium_mg')
                                         @case('kalium_mg')
+                                        @case('kolesterol_mg')
                                             {{ $item->$col !== null ? number_format($item->$col, 1).' mg' : '-' }}
                                             @break
                                         @case('persen_default')

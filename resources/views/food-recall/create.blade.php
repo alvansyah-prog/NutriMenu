@@ -70,6 +70,7 @@
     table.item-tbl th { background: var(--hijau-light); color: var(--hijau-dark); font-size: 12px; text-align: left; }
     table.item-tbl select, table.item-tbl input { width: 100%; padding: 5px; border: 1px solid var(--border); border-radius: 5px; }
     table.item-tbl tfoot td { font-weight: 700; background: #fafcfb; }
+    .urt-hint { font-size: 10.5px; color: #8a9a92; margin-top: 3px; line-height: 1.3; }
 </style>
 @endpush
 
@@ -85,11 +86,17 @@
         lemak_target: '',
         karbo_target: '',
         catatan: '',
-        items: [{ sumber: 'bahan', bahan_id: null, tkpi_makanan_id: null, waktu_makan_id: null, gram_dimakan: '', urt_dimakan: '', nama_manual: '', energi_manual: '', protein_manual: '', lemak_manual: '', karbo_manual: '' }],
+        items: [{ sumber: 'bahan', bahan_id: null, tkpi_makanan_id: null, waktu_makan_id: null, gram_dimakan: '', urt_dimakan: '', terakhir: null, nama_manual: '', energi_manual: '', protein_manual: '', lemak_manual: '', karbo_manual: '' }],
     };
 
     function num(n) { n = parseFloat(n); return isFinite(n) ? n : 0; }
     function fmt1(n) { n = parseFloat(n); return isFinite(n) ? n.toFixed(1) : '0.0'; }
+    // Buat isi ulang input URT/Gram yang lagi TIDAK diketik pengguna, tanpa
+    // menambah angka nol yang aneh (mis. "2" bukan "2.000").
+    function trimNum(n) { n = parseFloat(n); return isFinite(n) ? parseFloat(n.toFixed(3)).toString() : ''; }
+    // Buat teks keterangan "1 g = ... satuan" — rasionya sering < 1, jadi
+    // butuh lebih banyak desimal supaya tidak tampil "0".
+    function fmtKecil(n) { n = parseFloat(n); return (isFinite(n) && n > 0) ? parseFloat(n.toFixed(4)).toString() : '0'; }
 
     function bahanOptionsHtml(selectedId) {
         const groups = {};
@@ -137,16 +144,29 @@
         return html;
     }
 
-    // Untuk sumber 'bahan' yang datanya punya URT (Ukuran Rumah Tangga): input
-    // yang diisi pengguna adalah JUMLAH URT, lalu Gram dihitung otomatis dari situ
-    // (fleksibel — kalau bahan tidak punya data URT, otomatis balik ke input Gram
-    // langsung seperti sebelumnya, tidak dipaksa URT). Untuk sumber 'tkpi'/'manual'
-    // (tidak ada data URT sama sekali), Gram tetap jadi input langsung seperti semula.
+    // Untuk bahan/TKPI yang datanya punya URT (Ukuran Rumah Tangga): pengguna
+    // boleh ketik salah satu — JUMLAH URT atau GRAM — field yang satunya lagi
+    // dihitung otomatis dari situ. item.terakhir menandai field mana yang
+    // TERAKHIR diketik pengguna, itu jadi "sumber kebenaran"-nya (lihat
+    // hitungGramUrt()). Kalau bahan/TKPI tidak punya data URT sama sekali,
+    // otomatis balik ke input Gram langsung seperti sebelumnya.
+    function hitungGramUrt(item, punyaUrt, satuanGram) {
+        if (!punyaUrt) {
+            return { gram: num(item.gram_dimakan), urt: null };
+        }
+        if (item.terakhir === 'gram') {
+            const gram = num(item.gram_dimakan);
+            return { gram, urt: (satuanGram > 0 && gram > 0) ? gram / satuanGram : 0 };
+        }
+        const urt = num(item.urt_dimakan);
+        return { gram: urt > 0 ? urt * satuanGram : 0, urt };
+    }
+
     function hitungItem(item) {
         if (item.sumber === 'manual') {
             return {
                 gram: num(item.gram_dimakan) || null,
-                editableGram: true,
+                urt: null, punyaUrt: false, satuanGram: 0, urtSatuanLabel: '',
                 energi: num(item.energi_manual),
                 protein: num(item.protein_manual),
                 lemak: num(item.lemak_manual),
@@ -157,25 +177,22 @@
         if (item.sumber === 'tkpi') {
             const t = (NM.tkpiMakanans || []).find(x => x.id === item.tkpi_makanan_id);
             if (!t) {
-                return { gram: null, editableGram: true, energi: 0, protein: 0, lemak: 0, karbo: 0 };
+                return { gram: null, urt: null, punyaUrt: false, satuanGram: 0, urtSatuanLabel: '', energi: 0, protein: 0, lemak: 0, karbo: 0 };
             }
 
-            // TKPI tidak punya konsep "porsi" seperti Bahan DKBM — kalau item ini
-            // punya data urt_gram (gram utk 1 satuan URT, mis. "1 centong = 100g"),
-            // gram dihitung langsung dari situ. Kalau tidak, tetap input gram manual.
+            // TKPI tidak punya konsep "porsi" seperti Bahan DKBM — urt_gram
+            // adalah gram utk 1 satuan URT-nya langsung (mis. "1 centong = 100g").
             const punyaUrt = !!(t.urt_gram && t.urt_satuan);
-            const gram = punyaUrt
-                ? (num(item.urt_dimakan) > 0 ? num(item.urt_dimakan) * t.urt_gram : 0)
-                : num(item.gram_dimakan);
+            const satuanGram = punyaUrt ? num(t.urt_gram) : 0;
+            const { gram, urt } = hitungGramUrt(item, punyaUrt, satuanGram);
 
             if (!gram) {
-                return { gram: gram || null, editableGram: !punyaUrt, energi: 0, protein: 0, lemak: 0, karbo: 0 };
+                return { gram: gram || null, urt: urt || null, punyaUrt, satuanGram, urtSatuanLabel: t.urt_satuan || '', energi: 0, protein: 0, lemak: 0, karbo: 0 };
             }
 
             const faktor = gram / 100;
             return {
-                gram,
-                editableGram: !punyaUrt,
+                gram, urt, punyaUrt, satuanGram, urtSatuanLabel: t.urt_satuan || '',
                 energi: faktor * num(t.energi_kkal),
                 protein: faktor * num(t.protein_g),
                 lemak: faktor * num(t.lemak_g),
@@ -185,22 +202,20 @@
 
         const bahan = NM.bahans.find(b => b.id === item.bahan_id);
         if (!bahan) {
-            return { gram: null, editableGram: true, energi: 0, protein: 0, lemak: 0, karbo: 0 };
+            return { gram: null, urt: null, punyaUrt: false, satuanGram: 0, urtSatuanLabel: '', energi: 0, protein: 0, lemak: 0, karbo: 0 };
         }
 
         const punyaUrt = !!(bahan.urt_jumlah && bahan.gram);
-        const gram = punyaUrt
-            ? (num(item.urt_dimakan) > 0 ? (num(item.urt_dimakan) / bahan.urt_jumlah) * bahan.gram : 0)
-            : num(item.gram_dimakan);
+        const satuanGram = punyaUrt ? bahan.gram / bahan.urt_jumlah : 0;
+        const { gram, urt } = hitungGramUrt(item, punyaUrt, satuanGram);
 
         if (!bahan.gram || !gram) {
-            return { gram: gram || null, editableGram: !punyaUrt, energi: 0, protein: 0, lemak: 0, karbo: 0 };
+            return { gram: gram || null, urt: urt || null, punyaUrt, satuanGram, urtSatuanLabel: bahan.urt_satuan || '', energi: 0, protein: 0, lemak: 0, karbo: 0 };
         }
 
         const porsi = gram / bahan.gram;
         return {
-            gram,
-            editableGram: !punyaUrt,
+            gram, urt, punyaUrt, satuanGram, urtSatuanLabel: bahan.urt_satuan || '',
             energi: porsi * num(bahan.energi),
             protein: porsi * num(bahan.protein),
             lemak: porsi * num(bahan.lemak),
@@ -209,7 +224,7 @@
     }
 
     function addItem() {
-        state.items.push({ sumber: 'bahan', bahan_id: null, tkpi_makanan_id: null, waktu_makan_id: null, gram_dimakan: '', urt_dimakan: '', nama_manual: '', energi_manual: '', protein_manual: '', lemak_manual: '', karbo_manual: '' });
+        state.items.push({ sumber: 'bahan', bahan_id: null, tkpi_makanan_id: null, waktu_makan_id: null, gram_dimakan: '', urt_dimakan: '', terakhir: null, nama_manual: '', energi_manual: '', protein_manual: '', lemak_manual: '', karbo_manual: '' });
         renderItems();
     }
 
@@ -223,6 +238,15 @@
         state.items[index][field] = (field === 'bahan_id' || field === 'waktu_makan_id' || field === 'tkpi_makanan_id')
             ? (value ? parseInt(value, 10) : null)
             : value;
+
+        // Ganti bahan/TKPI/sumber = URT & Gram yang sudah diisi jadi tidak
+        // relevan lagi (rasio konversinya beda) — reset supaya tidak salah tampil.
+        if (field === 'bahan_id' || field === 'tkpi_makanan_id' || field === 'sumber') {
+            state.items[index].urt_dimakan = '';
+            state.items[index].gram_dimakan = '';
+            state.items[index].terakhir = null;
+        }
+
         renderItems();
     }
 
@@ -243,6 +267,9 @@
     // tanpa pernah menyentuh elemen <input>-nya sendiri.
     function onItemInput(index, field, value) {
         state.items[index][field] = value;
+        if (field === 'urt_dimakan' || field === 'gram_dimakan') {
+            state.items[index].terakhir = field === 'urt_dimakan' ? 'urt' : 'gram';
+        }
         recalcRow(index);
         recalcFooter();
     }
@@ -250,11 +277,17 @@
     function recalcRow(index) {
         const row = document.querySelector(`#itemsContainer tr[data-row="${index}"]`);
         if (!row) return;
-        const hasil = hitungItem(state.items[index]);
+        const item = state.items[index];
+        const hasil = hitungItem(item);
 
-        const gramEl = row.querySelector('[data-cell="gram"]');
-        if (gramEl && gramEl.tagName === 'SPAN') {
-            gramEl.textContent = hasil.gram ? `${fmt1(hasil.gram)} g` : '-';
+        // Isi ulang field URT/Gram yang SATUNYA LAGI (bukan yang sedang diketik)
+        // dengan hasil konversi otomatis.
+        if (hasil.punyaUrt) {
+            const targetField = item.terakhir === 'gram' ? 'urt_dimakan' : 'gram_dimakan';
+            const targetVal = item.terakhir === 'gram' ? hasil.urt : hasil.gram;
+            item[targetField] = targetVal || '';
+            const el = row.querySelector(`[data-field="${targetField}"]`);
+            if (el) el.value = targetVal ? trimNum(targetVal) : '';
         }
 
         ['energi', 'protein', 'lemak', 'karbo'].forEach(key => {
@@ -305,10 +338,9 @@
             totalE += hasil.energi; totalP += hasil.protein; totalL += hasil.lemak; totalK += hasil.karbo;
 
             let bahanCell;
-            const bahanSelected = item.sumber === 'bahan' ? NM.bahans.find(b => b.id === item.bahan_id) : null;
-            const tkpiSelected = item.sumber === 'tkpi' ? (NM.tkpiMakanans || []).find(t => t.id === item.tkpi_makanan_id) : null;
-            const punyaUrt = !!((bahanSelected && bahanSelected.urt_jumlah && bahanSelected.gram) || (tkpiSelected && tkpiSelected.urt_gram && tkpiSelected.urt_satuan));
-            const urtSatuanLabel = (bahanSelected && bahanSelected.urt_satuan) || (tkpiSelected && tkpiSelected.urt_satuan) || 'URT';
+            const punyaUrt = hasil.punyaUrt;
+            const satuanGram = hasil.satuanGram;
+            const urtSatuanLabel = hasil.urtSatuanLabel || 'URT';
 
             if (item.sumber === 'manual') {
                 bahanCell = `
@@ -339,12 +371,12 @@
             }
 
             const urtCell = punyaUrt
-                ? `<input type="number" step="0.1" min="0" value="${item.urt_dimakan ?? ''}" oninput="onItemInput(${i}, 'urt_dimakan', this.value)" placeholder="${urtSatuanLabel}">`
+                ? `<input type="number" step="0.01" min="0" data-field="urt_dimakan" value="${item.urt_dimakan ?? ''}" oninput="onItemInput(${i}, 'urt_dimakan', this.value)" placeholder="${urtSatuanLabel}">
+                   <div class="urt-hint">1 ${urtSatuanLabel} = ${fmt1(satuanGram)} g</div>`
                 : `<span style="opacity:.5;display:block;text-align:center;">&mdash;</span>`;
 
-            const gramCell = hasil.editableGram
-                ? `<input type="number" step="0.1" min="0" value="${item.gram_dimakan ?? ''}" oninput="onItemInput(${i}, 'gram_dimakan', this.value)" placeholder="gram">`
-                : `<span data-cell="gram" style="display:block;text-align:center;">${hasil.gram ? fmt1(hasil.gram) + ' g' : '-'}</span>`;
+            const gramCell = `<input type="number" step="0.1" min="0" data-field="gram_dimakan" value="${item.gram_dimakan ?? ''}" oninput="onItemInput(${i}, 'gram_dimakan', this.value)" placeholder="gram">`
+                + (punyaUrt ? `<div class="urt-hint">1 g = ${fmtKecil(satuanGram > 0 ? 1 / satuanGram : 0)} ${urtSatuanLabel}</div>` : '');
 
             return `<tr data-row="${i}">
                 <td><select onchange="onItemChange(${i}, 'waktu_makan_id', this.value)">${waktuOptionsHtml(item.waktu_makan_id)}</select></td>
@@ -401,7 +433,6 @@
                 </tfoot>
             </table>
         `;
-        restoreItemsFocus(focusInfo);
     }
 
     function renderPasienSelect() {
@@ -512,6 +543,7 @@
                         tkpi_makanan_id: i.tkpi_makanan_id,
                         waktu_makan_id: i.waktu_makan_id,
                         gram_dimakan: num(hasil.gram),
+                        urt_dimakan: i.urt_dimakan ? num(i.urt_dimakan) : null,
                     };
                 }
                 return {

@@ -72,6 +72,63 @@
         <div class="form-hint" style="margin-top:6px;">Kesimpulan: &lt;90% target = Kurang, 90-110% = Sesuai, &gt;110% = Berlebih.</div>
     </div>
 
+    @php
+        $batas = $aktual['verdict_elektrolit']['batas'];
+        $adaBatas = $batas['natrium_maks'] || $batas['kalium_min'] || $batas['kalium_maks'] || $batas['kolesterol_maks'];
+        $badgeKelas = ['Kurang' => 'badge-gray', 'Sesuai' => 'badge-green', 'Berlebih' => 'badge-red'];
+
+        $batasKaliumTeks = '-';
+        if ($batas['kalium_min'] || $batas['kalium_maks']) {
+            $bagian = array_filter([
+                $batas['kalium_min'] ? 'min '.number_format($batas['kalium_min'], 0) : null,
+                $batas['kalium_maks'] ? 'maks '.number_format($batas['kalium_maks'], 0) : null,
+            ]);
+            $batasKaliumTeks = implode(' / ', $bagian);
+        }
+    @endphp
+    <div class="card">
+        <div class="card-title">Natrium, Kalium &amp; Kolesterol</div>
+        <table class="tbl">
+            <thead>
+                <tr><th></th><th>Natrium (mg)</th><th>Kalium (mg)</th><th>Kolesterol (mg)</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Asupan Aktual</strong></td>
+                    <td>{{ number_format($aktual['total']['natrium'], 1) }}</td>
+                    <td>{{ number_format($aktual['total']['kalium'], 1) }}</td>
+                    <td>{{ number_format($aktual['total']['kolesterol'], 1) }}</td>
+                </tr>
+                @if ($adaBatas)
+                    <tr>
+                        <td><strong>Batas Anjuran</strong></td>
+                        <td>{{ $batas['natrium_maks'] ? 'maks '.number_format($batas['natrium_maks'], 0) : '-' }}</td>
+                        <td>{{ $batasKaliumTeks }}</td>
+                        <td>{{ $batas['kolesterol_maks'] ? 'maks '.number_format($batas['kolesterol_maks'], 0) : '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Kesimpulan</strong></td>
+                        @foreach (['natrium', 'kalium', 'kolesterol'] as $komponen)
+                            <td>
+                                @if ($aktual['verdict_elektrolit'][$komponen])
+                                    <span class="badge {{ $badgeKelas[$aktual['verdict_elektrolit'][$komponen]] ?? 'badge-gray' }}">{{ $aktual['verdict_elektrolit'][$komponen] }}</span>
+                                @else
+                                    <span class="form-hint">-</span>
+                                @endif
+                            </td>
+                        @endforeach
+                    </tr>
+                @endif
+            </tbody>
+        </table>
+        <div class="form-hint" style="margin-top:6px;">
+            Batas anjuran diatur di halaman Pengaturan (berlaku umum, bukan khusus per pasien).
+            @if (array_filter($aktual['data_tidak_lengkap']))
+                <br>Catatan: {{ collect($aktual['data_tidak_lengkap'])->filter()->keys()->map(fn ($k) => ucfirst($k))->implode(', ') }} pada sebagian bahan/makanan belum ada datanya — total di atas kemungkinan under-estimate.
+            @endif
+        </div>
+    </div>
+
     <div class="card">
         <div class="card-title">Rincian Asupan per Waktu Makan</div>
         @forelse ($rincianPerWaktu as $namaWaktu => $daftar)
@@ -79,7 +136,7 @@
                 <div style="font-weight:600;color:var(--hijau-dark);margin-bottom:8px;">{{ $namaWaktu }}</div>
                 <table class="tbl">
                     <thead>
-                        <tr><th>Bahan</th><th>URT</th><th>Gram</th><th>E</th><th>P</th><th>L</th><th>KH</th></tr>
+                        <tr><th>Bahan</th><th>URT</th><th>Gram</th><th>E</th><th>P</th><th>L</th><th>KH</th><th>Na (mg)</th><th>K (mg)</th><th>Kolesterol (mg)</th></tr>
                     </thead>
                     <tbody>
                         @foreach ($daftar as $r)
@@ -107,6 +164,9 @@
                                 <td>{{ number_format($r['protein'], 1) }}</td>
                                 <td>{{ number_format($r['lemak'], 1) }}</td>
                                 <td>{{ number_format($r['karbo'], 1) }}</td>
+                                <td>{{ $r['natrium'] !== null ? number_format($r['natrium'], 1) : '-' }}</td>
+                                <td>{{ $r['kalium'] !== null ? number_format($r['kalium'], 1) : '-' }}</td>
+                                <td>{{ $r['kolesterol'] !== null ? number_format($r['kolesterol'], 1) : '-' }}</td>
                             </tr>
                         @endforeach
                     </tbody>

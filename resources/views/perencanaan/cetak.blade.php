@@ -35,7 +35,7 @@
             display: flex;
             flex-wrap: wrap;
             gap: 6px 26px;
-            font-size: 13.5px;
+            font-size: 15px;
         }
         .patient-card b { color: #155c3b; }
 
@@ -67,10 +67,10 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 14.5px;
+            font-size: 16px;
             font-weight: 600;
         }
-        .slot-header .jam { font-weight: 400; font-size: 12.5px; opacity: .9; }
+        .slot-header .jam { font-weight: 400; font-size: 13.5px; opacity: .9; }
         .slot-body { padding: 14px 16px; }
 
         .kategori-row { display: flex; gap: 12px; margin-bottom: 10px; align-items: flex-start; }
@@ -79,14 +79,14 @@
             flex-shrink: 0;
             background: #155c3b;
             color: #fff;
-            font-size: 11.5px;
+            font-size: 12.5px;
             font-weight: 600;
             padding: 4px 10px;
             border-radius: 20px;
             white-space: nowrap;
             margin-top: 1px;
         }
-        .kategori-isi { font-size: 13.5px; line-height: 1.5; }
+        .kategori-isi { font-size: 15px; line-height: 1.5; }
         .kategori-isi.kategori-kosong { font-style: italic; color: #999; }
         .kategori-isi[contenteditable="true"] {
             border-radius: 5px;
@@ -118,21 +118,21 @@
             border: 1px solid #f0e0b3;
             border-radius: 10px;
             padding: 14px 18px;
-            font-size: 13px;
+            font-size: 14.5px;
             margin-top: 6px;
         }
         .note-box .title { font-weight: 700; color: #8a6d1f; margin-bottom: 8px; }
         .note-box ul { margin: 0 0 0 18px; padding: 0; }
         .note-box li { margin-bottom: 4px; }
 
-        .keterangan-kecil { font-size: 11.5px; color: #6b7a75; margin-top: 14px; font-style: italic; }
+        .keterangan-kecil { font-size: 12.5px; color: #6b7a75; margin-top: 14px; font-style: italic; }
 
         .footer {
             border-top: 1px solid #dfe7e3;
             padding: 16px 30px;
             display: flex;
             gap: 20px;
-            font-size: 11.5px;
+            font-size: 12.5px;
             color: #4c6a5c;
         }
         .footer .kolom { flex: 1; }

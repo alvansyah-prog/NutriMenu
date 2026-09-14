@@ -17,6 +17,10 @@ class PengaturanController extends Controller
             'nama_dokter' => Pengaturan::get('nama_dokter', ''),
             'gelar_sub' => Pengaturan::get('gelar_sub', ''),
             'cairan_default' => Pengaturan::get('cairan_default', ''),
+            'natrium_maks_mg' => Pengaturan::get('natrium_maks_mg', ''),
+            'kalium_min_mg' => Pengaturan::get('kalium_min_mg', ''),
+            'kalium_maks_mg' => Pengaturan::get('kalium_maks_mg', ''),
+            'kolesterol_maks_mg' => Pengaturan::get('kolesterol_maks_mg', ''),
         ];
 
         $lokasiPraktiks = LokasiPraktik::query()->orderBy('urutan')->get();
@@ -31,6 +35,10 @@ class PengaturanController extends Controller
             'nama_dokter' => ['required', 'string', 'max:255'],
             'gelar_sub' => ['nullable', 'string', 'max:255'],
             'cairan_default' => ['nullable', 'string', 'max:255'],
+            'natrium_maks_mg' => ['nullable', 'numeric', 'min:0'],
+            'kalium_min_mg' => ['nullable', 'numeric', 'min:0'],
+            'kalium_maks_mg' => ['nullable', 'numeric', 'min:0'],
+            'kolesterol_maks_mg' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         foreach ($data as $key => $value) {

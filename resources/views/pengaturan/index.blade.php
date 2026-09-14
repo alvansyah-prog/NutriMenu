@@ -19,6 +19,31 @@
                 <label>Teks Default Cairan</label>
                 <input type="text" class="form-control" name="cairan_default" value="{{ old('cairan_default', $pengaturan['cairan_default']) }}" placeholder="mis. 1,5-2 liter/hari">
             </div>
+
+            <hr style="border:none;border-top:1px solid var(--border);margin:18px 0;">
+            <div class="form-hint" style="margin-bottom:10px;">
+                <strong>Batas Anjuran Elektrolit &amp; Kolesterol Harian (umum)</strong><br>
+                Dipakai untuk menyimpulkan Sesuai/Berlebih/Kurang di halaman Hasil Food Recall. Kosongkan salah satu kalau tidak ingin dinilai (mis. tidak isi Kalium kalau tidak relevan untuk pasien pada umumnya).
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Natrium Maksimal (mg/hari)</label>
+                    <input type="number" step="1" min="0" class="form-control" name="natrium_maks_mg" value="{{ old('natrium_maks_mg', $pengaturan['natrium_maks_mg']) }}" placeholder="mis. 2000">
+                </div>
+                <div class="form-group">
+                    <label>Kalium Minimal (mg/hari)</label>
+                    <input type="number" step="1" min="0" class="form-control" name="kalium_min_mg" value="{{ old('kalium_min_mg', $pengaturan['kalium_min_mg']) }}" placeholder="mis. 4700">
+                </div>
+                <div class="form-group">
+                    <label>Kalium Maksimal (mg/hari)</label>
+                    <input type="number" step="1" min="0" class="form-control" name="kalium_maks_mg" value="{{ old('kalium_maks_mg', $pengaturan['kalium_maks_mg']) }}" placeholder="mis. kosongkan kalau tidak ada batas atas">
+                </div>
+                <div class="form-group">
+                    <label>Kolesterol Maksimal (mg/hari)</label>
+                    <input type="number" step="1" min="0" class="form-control" name="kolesterol_maks_mg" value="{{ old('kolesterol_maks_mg', $pengaturan['kolesterol_maks_mg']) }}" placeholder="mis. 300">
+                </div>
+            </div>
+
             <button type="submit" class="btn">Simpan Pengaturan</button>
         </form>
     </div>

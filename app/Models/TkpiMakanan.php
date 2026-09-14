@@ -21,6 +21,7 @@ class TkpiMakanan extends Model
         'besi_mg' => 'float',
         'natrium_mg' => 'float',
         'kalium_mg' => 'float',
+        'kolesterol_mg' => 'float',
         'tembaga_mg' => 'float',
         'seng_mg' => 'float',
         'retinol_mcg' => 'float',
@@ -50,6 +51,12 @@ class TkpiMakanan extends Model
             'protein' => round(($this->protein_g ?? 0) * $faktor, 1),
             'lemak' => round(($this->lemak_g ?? 0) * $faktor, 1),
             'karbo' => round(($this->karbohidrat_g ?? 0) * $faktor, 1),
+            // Natrium/Kalium/Kolesterol: TETAP null kalau datanya belum
+            // diisi di master TKPI (bukan 0) — supaya FoodRecall::hitungAktual()
+            // bisa membedakan "asupan nol" dari "datanya belum lengkap".
+            'natrium' => $this->natrium_mg !== null ? round($this->natrium_mg * $faktor, 1) : null,
+            'kalium' => $this->kalium_mg !== null ? round($this->kalium_mg * $faktor, 1) : null,
+            'kolesterol' => $this->kolesterol_mg !== null ? round($this->kolesterol_mg * $faktor, 1) : null,
         ];
     }
 }

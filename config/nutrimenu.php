@@ -57,12 +57,13 @@ return [
                 ['key' => 'urt_satuan', 'label' => 'Satuan URT', 'type' => 'text', 'required' => false, 'placeholder' => 'mis. sendok makan, potong sedang'],
                 ['key' => 'natrium_mg', 'label' => 'Natrium (mg) / porsi', 'type' => 'number', 'step' => '0.1', 'required' => false, 'hint' => 'Opsional — isi kalau datanya ada, dipakai sebagai rujukan saat memilih bahan untuk pasien Rendah Natrium/Hipertensi.'],
                 ['key' => 'kalium_mg', 'label' => 'Kalium (mg) / porsi', 'type' => 'number', 'step' => '0.1', 'required' => false, 'hint' => 'Opsional — dipakai sebagai rujukan untuk pasien Rendah Kalium (mis. Gagal Ginjal).'],
+                ['key' => 'kolesterol_mg', 'label' => 'Kolesterol (mg) / porsi', 'type' => 'number', 'step' => '0.1', 'required' => false, 'hint' => 'Opsional — dipakai sebagai rujukan untuk pasien Dislipidemia/Kolesterol Tinggi, dan diikutkan di rekap Food Recall.'],
                 ['key' => 'tkpi_makanan_id', 'label' => 'Data Gizi Lengkap (TKPI)', 'type' => 'select_nullable', 'required' => false, 'placeholder' => '-- tidak dikaitkan --', 'hint' => 'Opsional — kaitkan ke data TKPI untuk menampilkan vitamin & mineral lengkap (Kalsium, Zat Besi, Vitamin C, dst) di tabel. Boleh dikaitkan bertahap, tidak harus semua bahan sekaligus.'],
                 ['key' => 'waktu_ids', 'label' => 'Khusus Waktu Makan', 'type' => 'multiselect', 'required' => false, 'hint' => 'Kosongkan = cocok untuk semua waktu makan'],
                 ['key' => 'modifikasi_diet_larangan_ids', 'label' => 'Tidak Cocok untuk Modifikasi Diet', 'type' => 'multiselect', 'required' => false, 'hint' => 'Centang Modifikasi Diet yang HARUS menghindari bahan ini (mis. ikan asin dicentang "Rendah Natrium"). Kosongkan = cocok untuk semua kondisi.'],
                 ['key' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'step' => '1', 'required' => false, 'default' => 0],
             ],
-            'columns' => ['nama', 'golongan', 'gram', 'urt', 'natrium_mg', 'kalium_mg', 'tkpi_gizi'],
+            'columns' => ['nama', 'golongan', 'gram', 'urt', 'natrium_mg', 'kalium_mg', 'kolesterol_mg', 'tkpi_gizi'],
         ],
 
         'bahan-makanan-umum' => [
