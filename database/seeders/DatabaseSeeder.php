@@ -64,8 +64,12 @@ class DatabaseSeeder extends Seeder
             ['nama' => 'Gol II — Lauk Hewani', 'sub' => 'Tinggi Lemak', 'label_output' => 'Lauk hewani', 'energi' => 150, 'protein' => 7, 'lemak' => 13, 'karbo' => 0],
             ['nama' => 'Gol III — Lauk Nabati', 'sub' => null, 'label_output' => 'Lauk nabati', 'energi' => 75, 'protein' => 5, 'lemak' => 3, 'karbo' => 7],
             ['nama' => 'Gol IV — Sayur (B)', 'sub' => null, 'label_output' => 'Sayur', 'energi' => 25, 'protein' => 1, 'lemak' => 0, 'karbo' => 5],
-            ['nama' => 'Gol V — Buah', 'sub' => null, 'label_output' => 'Buah', 'energi' => 25, 'protein' => 1, 'lemak' => 0, 'karbo' => 5],
-            ['nama' => 'Gol V — Gula', 'sub' => null, 'label_output' => 'Gula', 'energi' => 25, 'protein' => 1, 'lemak' => 0, 'karbo' => 5],
+            // Buah & Gula: exchange karbohidrat sederhana — TIDAK ada protein
+            // sama sekali (beda dari Sayur B yang memang punya sedikit
+            // protein). Sempat salah kepakai nilai Sayur B (25/1/0/5) di sini,
+            // lihat migration 2026_09_15_112943_perbaiki_nilai_gizi_golongan_buah_gula.
+            ['nama' => 'Gol V — Buah', 'sub' => null, 'label_output' => 'Buah', 'energi' => 40, 'protein' => 0, 'lemak' => 0, 'karbo' => 10],
+            ['nama' => 'Gol V — Gula', 'sub' => null, 'label_output' => 'Gula', 'energi' => 50, 'protein' => 0, 'lemak' => 0, 'karbo' => 12],
             ['nama' => 'Gol VI — Susu', 'sub' => 'Rendah Lemak', 'label_output' => 'Susu', 'energi' => 75, 'protein' => 7, 'lemak' => 0, 'karbo' => 10],
             ['nama' => 'Gol VI — Susu', 'sub' => 'Lemak Sedang', 'label_output' => 'Susu', 'energi' => 125, 'protein' => 7, 'lemak' => 6, 'karbo' => 10],
             ['nama' => 'Gol VI — Susu', 'sub' => 'Tinggi Lemak', 'label_output' => 'Susu', 'energi' => 150, 'protein' => 7, 'lemak' => 10, 'karbo' => 10],
