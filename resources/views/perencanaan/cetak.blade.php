@@ -227,23 +227,11 @@
                         $ukuran = $urt;
                     }
 
-                    // Natrium/Kalium tersimpan sebagai nilai per 1 porsi — ikut
-                    // diskalakan sesuai jumlah porsi bahan ini, sama seperti gram.
-                    $gizi = [];
-                    if ($b->natrium_mg !== null) {
-                        $gizi[] = 'Na ' . number_format($b->natrium_mg * $porsi, 0) . 'mg';
-                    }
-                    if ($b->kalium_mg !== null) {
-                        $gizi[] = 'K ' . number_format($b->kalium_mg * $porsi, 0) . 'mg';
-                    }
-
-                    $keterangan = array_filter([$ukuran, $gizi ? implode(', ', $gizi) : null]);
-
-                    if (empty($keterangan)) {
+                    if ($ukuran === null) {
                         return $b->nama;
                     }
 
-                    return "{$b->nama} (" . implode('; ', $keterangan) . ')';
+                    return "{$b->nama} ({$ukuran})";
                 };
 
                 // Kombinasi bahan (opsional, khusus waktu makan utama — lihat
