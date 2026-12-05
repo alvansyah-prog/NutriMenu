@@ -2,8 +2,8 @@
     "version": 2,
     "framework": null,
     "installCommand": "true",
-    "buildCommand": "true",
-    "outputDirectory": "public",
+    "buildCommand": "mkdir -p static && cp -r public/branding public/favicon.ico public/robots.txt static/",
+    "outputDirectory": "static",
     "regions": ["sin1"],
     "functions": {
         "api/index.php": {
