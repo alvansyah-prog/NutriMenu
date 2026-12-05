@@ -16,7 +16,33 @@ use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
+    /**
+     * Data acuan klinis (diagnosis, modifikasi diet, daftar bahan penukar
+     * resmi) — dipisah jadi seeder sendiri karena datanya besar, tapi tetap
+     * ikut jalan otomatis supaya instalasi baru langsung lengkap.
+     */
+    public const SEEDER_ACUAN = [
+        KategoriDiagnosisGiziSeeder::class,
+        ModifikasiDietSeeder::class,
+        FaktorStresSeeder::class,
+        BahanMakananDbmpSeeder::class,
+        BmiKategoriSeeder::class,
+        TemplatePorsiSeeder::class,
+        RevisiMakananUmumAgustus2026Seeder::class,
+    ];
+
     public function run(): void
+    {
+        $this->jalankanDasar();
+        $this->call(self::SEEDER_ACUAN);
+    }
+
+    /**
+     * Data master dasar (akun admin, golongan, waktu makan, bahan, dst).
+     * Dipanggil terpisah oleh migration 2026_07_27_000009 karena migration
+     * sesudahnya (snapshot bahan) bergantung pada golongan ini sudah ada.
+     */
+    public function jalankanDasar(): void
     {
         $this->seedUser();
         $golongan = $this->seedGolongan();
@@ -26,19 +52,6 @@ class DatabaseSeeder extends Seeder
         $this->seedEdukasi();
         $this->seedLokasiPraktik();
         $this->seedPengaturan();
-
-        // Data acuan klinis (diagnosis, modifikasi diet, daftar bahan penukar
-        // resmi) — dipisah jadi seeder sendiri karena datanya besar, tapi tetap
-        // ikut jalan otomatis di sini supaya instalasi baru langsung lengkap.
-        $this->call([
-            KategoriDiagnosisGiziSeeder::class,
-            ModifikasiDietSeeder::class,
-            FaktorStresSeeder::class,
-            BahanMakananDbmpSeeder::class,
-            BmiKategoriSeeder::class,
-            TemplatePorsiSeeder::class,
-            RevisiMakananUmumAgustus2026Seeder::class,
-        ]);
     }
 
     protected function seedUser(): void

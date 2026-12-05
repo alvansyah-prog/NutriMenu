@@ -1,6 +1,7 @@
 <?php
 
 use Database\Seeders\KategoriDiagnosisGiziSeeder;
+use Database\Seeders\SeederMigrasi;
 use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
@@ -14,7 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        (new KategoriDiagnosisGiziSeeder())->run();
+        SeederMigrasi::jalankan(KategoriDiagnosisGiziSeeder::class);
     }
 
     public function down(): void

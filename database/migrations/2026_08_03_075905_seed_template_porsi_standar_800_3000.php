@@ -1,6 +1,7 @@
 <?php
 
 use Database\Seeders\TemplatePorsiSeeder;
+use Database\Seeders\SeederMigrasi;
 use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
@@ -14,7 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        (new TemplatePorsiSeeder())->run();
+        SeederMigrasi::jalankan(TemplatePorsiSeeder::class);
     }
 
     public function down(): void

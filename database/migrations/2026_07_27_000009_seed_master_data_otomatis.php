@@ -1,6 +1,7 @@
 <?php
 
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\SeederMigrasi;
 use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
@@ -20,7 +21,15 @@ return new class extends Migration
      */
     public function up(): void
     {
-        (new DatabaseSeeder())->run();
+        // Data dasar langsung diisi (migration snapshot bahan sesudah ini
+        // butuh golongan sudah ada). Seeder acuan bisa memakai kolom dari
+        // migration yang lebih baru — kalau skemanya belum siap, ditunda ke
+        // migration terakhir (lihat SeederMigrasi).
+        (new DatabaseSeeder())->jalankanDasar();
+
+        foreach (DatabaseSeeder::SEEDER_ACUAN as $seeder) {
+            SeederMigrasi::jalankan($seeder);
+        }
     }
 
     public function down(): void

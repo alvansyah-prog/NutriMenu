@@ -1,6 +1,7 @@
 <?php
 
 use Database\Seeders\RevisiMakananUmumAgustus2026Seeder;
+use Database\Seeders\SeederMigrasi;
 use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
@@ -17,7 +18,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        (new RevisiMakananUmumAgustus2026Seeder())->run();
+        SeederMigrasi::jalankan(RevisiMakananUmumAgustus2026Seeder::class);
     }
 
     public function down(): void
