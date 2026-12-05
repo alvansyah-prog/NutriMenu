@@ -13,11 +13,28 @@ return new class extends Migration
      */
     public function up(): void
     {
-        DB::statement("ALTER TABLE perencanaans MODIFY COLUMN protein_sumber ENUM('otomatis', 'manual', 'manual_gkgbb') NOT NULL DEFAULT 'otomatis'");
+        $this->setPilihan(['otomatis', 'manual', 'manual_gkgbb']);
     }
 
     public function down(): void
     {
-        DB::statement("ALTER TABLE perencanaans MODIFY COLUMN protein_sumber ENUM('otomatis', 'manual') NOT NULL DEFAULT 'otomatis'");
+        $this->setPilihan(['otomatis', 'manual']);
+    }
+
+    /**
+     * MySQL: kolom ENUM asli. PostgreSQL (Supabase): Laravel membuat enum
+     * sebagai VARCHAR + CHECK constraint "perencanaans_protein_sumber_check",
+     * jadi yang diganti constraint-nya.
+     */
+    private function setPilihan(array $pilihan): void
+    {
+        $daftar = "'" . implode("', '", $pilihan) . "'";
+
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE perencanaans DROP CONSTRAINT IF EXISTS perencanaans_protein_sumber_check');
+            DB::statement("ALTER TABLE perencanaans ADD CONSTRAINT perencanaans_protein_sumber_check CHECK (protein_sumber IN ({$daftar}))");
+        } else {
+            DB::statement("ALTER TABLE perencanaans MODIFY COLUMN protein_sumber ENUM({$daftar}) NOT NULL DEFAULT 'otomatis'");
+        }
     }
 };

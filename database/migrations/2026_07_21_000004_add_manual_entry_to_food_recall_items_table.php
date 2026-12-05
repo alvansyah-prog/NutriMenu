@@ -18,7 +18,11 @@ return new class extends Migration
             $table->dropForeign(['bahan_id']);
         });
 
-        DB::statement('ALTER TABLE food_recall_items MODIFY bahan_id BIGINT UNSIGNED NULL');
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE food_recall_items ALTER COLUMN bahan_id DROP NOT NULL');
+        } else {
+            DB::statement('ALTER TABLE food_recall_items MODIFY bahan_id BIGINT UNSIGNED NULL');
+        }
 
         Schema::table('food_recall_items', function (Blueprint $table) {
             $table->foreign('bahan_id')->references('id')->on('bahans')->cascadeOnDelete();
@@ -41,7 +45,11 @@ return new class extends Migration
             $table->dropForeign(['bahan_id']);
         });
 
-        DB::statement('ALTER TABLE food_recall_items MODIFY bahan_id BIGINT UNSIGNED NOT NULL');
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE food_recall_items ALTER COLUMN bahan_id SET NOT NULL');
+        } else {
+            DB::statement('ALTER TABLE food_recall_items MODIFY bahan_id BIGINT UNSIGNED NOT NULL');
+        }
 
         Schema::table('food_recall_items', function (Blueprint $table) {
             $table->foreign('bahan_id')->references('id')->on('bahans')->cascadeOnDelete();
