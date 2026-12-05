@@ -1,5 +1,6 @@
 <?php
 
+use Database\Seeders\IdSnapshot;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -831,9 +832,18 @@ return new class extends Migration
         ];
 
         foreach ($rows as $row) {
-            $key = ['golongan_id' => $row['golongan_id'], 'nama' => $row['nama']];
+            // ID di atas berasal dari database pengembang — terjemahkan lewat
+            // nama supaya benar juga di instalasi baru (lihat IdSnapshot).
+            $golonganId = IdSnapshot::golongan($row['golongan_id']);
+            if ($golonganId === null) {
+                continue;
+            }
+
+            $key = ['golongan_id' => $golonganId, 'nama' => $row['nama']];
             $values = $row;
             unset($values['golongan_id'], $values['nama']);
+            $values['waktu_ids'] = IdSnapshot::waktuJson($values['waktu_ids']);
+            $values['modifikasi_diet_larangan_ids'] = IdSnapshot::laranganJson($values['modifikasi_diet_larangan_ids']);
             $values['created_at'] = now();
             $values['updated_at'] = now();
 

@@ -40,6 +40,14 @@ class TemplatePorsiSeeder extends Seeder
         ];
 
         foreach ($rows as $row) {
+            $porsi = [];
+            foreach ($row['porsi_per_golongan'] as $idSnapshot => $jumlah) {
+                if ($id = IdSnapshot::golongan($idSnapshot)) {
+                    $porsi[$id] = $jumlah;
+                }
+            }
+            $row['porsi_per_golongan'] = $porsi;
+
             TemplatePorsi::query()->updateOrCreate(['nama' => $row['nama']], $row);
         }
     }
@@ -70,6 +78,8 @@ class TemplatePorsiSeeder extends Seeder
             'minyak' => 11, // Gol VII — Minyak/Lemak
         ];
 
+        // ID di atas versi database pengembang — terjemahkan lewat nama.
+        $golId = array_filter(array_map([IdSnapshot::class, 'golongan'], $golId));
         $g = Golongan::query()->whereIn('id', array_values($golId))->get()->keyBy('id');
 
         // Kalau golongan acuan di atas belum ada (mis. migrasi golongan lama
@@ -189,6 +199,8 @@ class TemplatePorsiSeeder extends Seeder
             'minyak' => 11,
         ];
 
+        // ID di atas versi database pengembang — terjemahkan lewat nama.
+        $golId = array_filter(array_map([IdSnapshot::class, 'golongan'], $golId));
         $g = Golongan::query()->whereIn('id', array_values($golId))->get()->keyBy('id');
 
         if ($g->count() < count($golId)) {

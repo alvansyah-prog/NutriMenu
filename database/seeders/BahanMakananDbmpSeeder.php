@@ -195,7 +195,13 @@ class BahanMakananDbmpSeeder extends Seeder
         $ditambah = 0;
         $dilewati = 0;
 
-        foreach ($data as $golonganId => $items) {
+        foreach ($data as $golonganIdSnapshot => $items) {
+            // Kunci di atas = ID versi database pengembang — lihat IdSnapshot.
+            $golonganId = IdSnapshot::golongan($golonganIdSnapshot);
+            if ($golonganId === null) {
+                continue;
+            }
+
             foreach ($items as [$nama, $gram, $urtJumlah, $urtSatuan]) {
                 $sudahAda = Bahan::query()
                     ->where('golongan_id', $golonganId)

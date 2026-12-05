@@ -1,5 +1,6 @@
 <?php
 
+use Database\Seeders\IdSnapshot;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -223,7 +224,13 @@ return new class extends Migration
     [4, 'Iga sapi berlemak', 26.0, 116.0, 38.0],
         ];
 
-        foreach ($rows as [$golonganId, $nama, $natrium, $kalium, $kolesterol]) {
+        foreach ($rows as [$golonganIdSnapshot, $nama, $natrium, $kalium, $kolesterol]) {
+            // ID golongan di atas versi database pengembang — lihat IdSnapshot.
+            $golonganId = IdSnapshot::golongan($golonganIdSnapshot);
+            if ($golonganId === null) {
+                continue;
+            }
+
             DB::table('bahans')->where('golongan_id', $golonganId)->where('nama', $nama)->whereNull('natrium_mg')->update(['natrium_mg' => $natrium]);
             DB::table('bahans')->where('golongan_id', $golonganId)->where('nama', $nama)->whereNull('kalium_mg')->update(['kalium_mg' => $kalium]);
             if ($kolesterol !== null) {
