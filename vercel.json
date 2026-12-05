@@ -1,6 +1,9 @@
 {
     "version": 2,
     "framework": null,
+    "installCommand": "true",
+    "buildCommand": "true",
+    "outputDirectory": "public",
     "regions": ["sin1"],
     "functions": {
         "api/index.php": {
@@ -8,9 +11,7 @@
         }
     },
     "routes": [
-        { "src": "/branding/(.*)", "dest": "/public/branding/$1" },
-        { "src": "/favicon.ico", "dest": "/public/favicon.ico" },
-        { "src": "/robots.txt", "dest": "/public/robots.txt" },
+        { "handle": "filesystem" },
         { "src": "/(.*)", "dest": "/api/index.php" }
     ],
     "env": {
