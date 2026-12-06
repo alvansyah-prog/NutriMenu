@@ -129,11 +129,14 @@ class MasterController extends Controller
                 $validated[$key] = empty($values) ? null : array_map('intval', $values);
             }
 
-            if ($field['type'] === 'select_nullable' && $request->input($key) === '') {
+            // Catatan: middleware ConvertEmptyStringsToNull sudah mengubah input
+            // kosong jadi null sebelum sampai sini, jadi cek pakai blank(),
+            // BUKAN === '' (yang tidak akan pernah cocok).
+            if ($field['type'] === 'select_nullable' && blank($request->input($key))) {
                 $validated[$key] = null;
             }
 
-            if (array_key_exists('default', $field) && ($validated[$key] ?? null) === null && $request->input($key, '') === '') {
+            if (array_key_exists('default', $field) && blank($validated[$key] ?? null)) {
                 $validated[$key] = $field['default'];
             }
         }
