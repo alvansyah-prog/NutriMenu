@@ -111,3 +111,13 @@ Route::middleware('auth')->group(function () {
         });
     });
 });
+
+// /home (bawaan Laravel / bookmark lama) -> dashboard.
+Route::redirect('/home', '/dashboard');
+
+// URL yang tidak dikenal: kalau belum login, wajib login dulu (middleware
+// auth mengarahkan ke /login); kalau sudah login, baru tampil 404.
+// Harus tetap paling bawah.
+Route::fallback(function () {
+    abort(404);
+})->middleware('auth');
